@@ -12,6 +12,7 @@ import { formatLongDate } from "@/lib/format/money-format";
 import type { Locale } from "@/i18n/locale";
 import { useEvent } from "./event-context";
 import { IdentityPicker } from "./identity-picker";
+import { useLeaveGuard } from "./use-leave-guard";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -21,6 +22,7 @@ export function EventHeader() {
   const locale = useLocale() as Locale;
   const isClient = useIsClient();
   const { token, event, me, needsIdentity, readOnly } = useEvent();
+  const guardLeave = useLeaveGuard();
   const [shareOpen, setShareOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [copy, setCopy] = useState<CopyState>("idle");
@@ -53,6 +55,7 @@ export function EventHeader() {
       <div className="mx-auto flex max-w-md items-center gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <Link
           href="/"
+          onClick={guardLeave}
           aria-label={t("backHome")}
           className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-brand-50"
         >
@@ -67,6 +70,7 @@ export function EventHeader() {
         </div>
         <Link
           href={`/e/${token}/settings`}
+          onClick={guardLeave}
           aria-label={t("settings")}
           className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-ink"
         >

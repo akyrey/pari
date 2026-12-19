@@ -140,5 +140,8 @@ environment forced one. Newest last. Each entry: context → decision → conseq
 - **D12 items done:** focus follows added and removed receipt rows; per-row accessible names;
   always-mounted live regions for remaining amounts; Restore only on the newest delete of an
   expense, with a named label; the new-expense editor restarts when the visitor switches
-  family; a sign toggle for discounts. Still open: keeping a draft when someone else deletes
+  family only while the draft is untouched (typed drafts are kept); a sign toggle for
+  discounts; header links also ask before discarding unsaved editor changes; scroll padding
+  keeps focused fields clear of the sticky header and bottom bars. Still open: the browser /
+  Android back gesture is not intercepted (no reliable cross-browser API), and keeping a draft when someone else deletes
   the expense being edited (rare; revisit with real usage).

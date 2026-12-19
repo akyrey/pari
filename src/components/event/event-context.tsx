@@ -39,6 +39,9 @@ interface EventContextValue {
   /** `pending`: the family was just created and is not in `participants` until the refresh lands. */
   readonly setMe: (participantId: string | null, options?: { pending?: boolean }) => void;
   readonly readOnly: boolean;
+  /** An editor on this page holds typed changes that leaving would discard. */
+  readonly hasUnsavedChanges: boolean;
+  readonly setUnsavedChanges: (value: boolean) => void;
 }
 
 const EventContext = createContext<EventContextValue | null>(null);
@@ -54,6 +57,7 @@ export function EventProvider({ token, event, participants, children }: EventPro
   const [meId, setMeId] = useState<string | null>(null);
   const [identityLoaded, setIdentityLoaded] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [hasUnsavedChanges, setUnsavedChanges] = useState(false);
 
   useEffect(() => {
     // localStorage is only readable after hydration.
@@ -88,8 +92,10 @@ export function EventProvider({ token, event, participants, children }: EventPro
       needsIdentity: identityLoaded && !me && !waitingForNewFamily && !readOnly,
       setMe,
       readOnly,
+      hasUnsavedChanges,
+      setUnsavedChanges,
     };
-  }, [token, event, participants, meId, pendingId, identityLoaded, setMe]);
+  }, [token, event, participants, meId, pendingId, identityLoaded, setMe, hasUnsavedChanges]);
 
   return <EventContext.Provider value={value}>{children}</EventContext.Provider>;
 }

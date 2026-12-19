@@ -44,6 +44,7 @@ export function ItemizedSection({
   // Newly added rows take focus once they mount; removing a row returns focus to "Add item".
   const focusKey = useRef<string | null>(null);
   const addItemButton = useRef<HTMLButtonElement>(null);
+  const presetsGroup = useRef<HTMLDivElement>(null);
   const focusWhenNew = (key: string) => (element: HTMLInputElement | null) => {
     if (element && focusKey.current === key) {
       focusKey.current = null;
@@ -163,6 +164,7 @@ export function ItemizedSection({
           key={extra.key}
           className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-line bg-canvas p-3"
         >
+          {/* Two lines so the label stays usable on 320px screens. */}
           <div className="flex items-start gap-2">
             <input
               value={extra.label}
@@ -175,39 +177,42 @@ export function ItemizedSection({
             />
             <button
               type="button"
-              aria-label={t("toggleSign")}
-              aria-pressed={extra.amount.trim().startsWith("-")}
-              onClick={() =>
-                setExtra(extra.key, {
-                  amount: extra.amount.trim().startsWith("-")
-                    ? extra.amount.trim().slice(1)
-                    : `-${extra.amount.trim()}`,
-                })
-              }
-              className="flex min-h-12 min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface text-lg font-bold text-ink-muted aria-pressed:text-owes"
-            >
-              {extra.amount.trim().startsWith("-") ? "−" : "+"}
-            </button>
-            <AmountInput
-              ref={focusWhenNew(extra.key)}
-              label={`${t("extraAmount")} ${extra.label || index + 1}`}
-              hideLabel
-              className="w-32"
-              value={extra.amount}
-              error={errorFor(`extra.${index}.amount`)}
-              onChange={(amount) => setExtra(extra.key, { amount })}
-            />
-            <button
-              type="button"
               aria-label={`${t("removeItem")} ${extra.label || index + 1}`}
               onClick={() => {
                 update({ extras: draft.extras.filter((x) => x.key !== extra.key) });
-                addItemButton.current?.focus();
+                presetsGroup.current?.querySelector("button")?.focus();
               }}
               className="flex min-h-12 min-w-11 items-center justify-center rounded-full text-ink-muted hover:text-owes"
             >
               <CloseIcon size={22} />
             </button>
+          </div>
+          <div className="flex items-start gap-2">
+            <button
+              type="button"
+              aria-label={t("toggleSign")}
+              aria-pressed={isNegative(extra.amount)}
+              disabled={!extra.amount.replace("-", "").trim()}
+              onClick={() =>
+                setExtra(extra.key, {
+                  amount: isNegative(extra.amount)
+                    ? extra.amount.trim().slice(1)
+                    : `-${extra.amount.trim()}`,
+                })
+              }
+              className="flex min-h-12 min-w-12 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface text-lg font-bold text-ink-muted disabled:opacity-50 aria-pressed:text-owes"
+            >
+              {isNegative(extra.amount) ? "−" : "+"}
+            </button>
+            <AmountInput
+              ref={focusWhenNew(extra.key)}
+              label={`${t("extraAmount")} ${extra.label || index + 1}`}
+              hideLabel
+              className="min-w-0 flex-1"
+              value={extra.amount}
+              error={errorFor(`extra.${index}.amount`)}
+              onChange={(amount) => setExtra(extra.key, { amount })}
+            />
           </div>
           <FieldError id={`${extra.key}-label-error`} message={errorFor(`extra.${index}.label`)} />
           <Segmented<ExtraDistribution>
@@ -221,7 +226,7 @@ export function ItemizedSection({
           />
         </div>
       ))}
-      <div className="flex flex-wrap gap-2">
+      <div ref={presetsGroup} className="flex flex-wrap gap-2">
         {PRESETS.map((preset) => (
           <Button
             key={preset.key}
@@ -254,6 +259,8 @@ export function ItemizedSection({
     </section>
   );
 }
+
+const isNegative = (amount: string) => amount.trim().startsWith("-");
 
 function FieldError({ id, message }: { readonly id: string; readonly message?: string }) {
   if (!message) return null;

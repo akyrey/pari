@@ -51,6 +51,9 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    /* Keep focused fields clear of the sticky header and the fixed bottom bars. */
+    scroll-padding-top: 7rem;
+    scroll-padding-bottom: 8rem;
   }
   body {
     background: var(--color-canvas);

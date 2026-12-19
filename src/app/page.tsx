@@ -24,16 +24,16 @@ export default async function HomePage() {
           <BrandMark size={44} inverted />
           <h1 className="text-4xl font-black tracking-tight">{t("app.name")}</h1>
         </div>
-        <p className="relative mt-3 text-lg leading-snug opacity-95">{t("app.tagline")}</p>
+        <p className="relative mt-3 text-lg leading-snug">{t("app.tagline")}</p>
         <ol
           aria-label={t("home.stepsLabel")}
           className="relative mt-5 grid grid-cols-3 gap-2 text-xs font-semibold"
         >
           {STEPS.map((step, index) => (
-            <li key={step} className="flex flex-col gap-1 rounded-xl bg-white/12 p-2">
+            <li key={step} className="flex flex-col gap-1 rounded-xl bg-black/15 p-2">
               <span
                 aria-hidden="true"
-                className="flex size-6 items-center justify-center rounded-full bg-white text-brand-700"
+                className="flex size-6 items-center justify-center rounded-full bg-on-brand text-brand-600"
               >
                 {index + 1}
               </span>

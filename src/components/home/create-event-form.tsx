@@ -109,7 +109,11 @@ function CreateEventFormInner() {
           <Button
             variant="ghost"
             className="min-h-11 text-sm"
-            onClick={() => setEditingFamily(true)}
+            onClick={() => {
+              setEditingFamily(true);
+              // The summary (and this button) unmounts: move focus to the first family field.
+              requestAnimationFrame(() => document.getElementById("create-family-name")?.focus());
+            }}
           >
             {t("editFamily")}
           </Button>

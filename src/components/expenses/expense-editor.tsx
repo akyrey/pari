@@ -10,6 +10,7 @@ import {
   updateExpenseAction,
 } from "@/app/actions/expenses";
 import { useEvent } from "@/components/event/event-context";
+import { useLeaveGuard } from "@/components/event/use-leave-guard";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -49,7 +50,8 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
   const locale = useLocale() as Locale;
   const errorMessage = useErrorMessage();
   const router = useRouter();
-  const { token, event, participants, me, readOnly } = useEvent();
+  const { token, event, participants, me, readOnly, setUnsavedChanges } = useEvent();
+  const guardLeave = useLeaveGuard();
   const [draft, setDraft] = useState<ExpenseDraft>(() =>
     record
       ? draftFromRecord(record.expense, record.date, participants)
@@ -74,22 +76,36 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
     setDirty(true);
   };
 
-  // Warn before a reload or tab close would throw away typed changes.
+  // Warn before a reload or tab close would throw away typed changes, and let in-app links
+  // (header, Back) ask too.
   useEffect(() => {
+    setUnsavedChanges(dirty);
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      setUnsavedChanges(false);
+    };
+  }, [dirty, setUnsavedChanges]);
+
+  // A pristine new expense follows the visitor's family ("paid by me"); typed drafts are kept.
+  const [draftOwner, setDraftOwner] = useState(me?.id ?? null);
+  if (!record && !dirty && (me?.id ?? null) !== draftOwner) {
+    setDraftOwner(me?.id ?? null);
+    setDraft(emptyDraft(participants, me?.id ?? null, event.date));
+  }
   const errorFor = (key: string) => errorMessage(errors[key]);
   const preview = useMemo(() => previewShares(draft, participants), [draft, participants]);
   const back = `/e/${token}`;
   const liveTotal = draftTotalCents(draft);
   const saveLabel = (
     <>
-      <span>{t("save")}</span>
+      <span className="whitespace-nowrap">{t("save")}</span>
       {liveTotal !== null && liveTotal > 0 && (
-        <span className="tabular-nums opacity-90">· {formatCents(liveTotal, locale)}</span>
+        <span className="truncate whitespace-nowrap text-sm tabular-nums">
+          · {formatCents(liveTotal, locale)}
+        </span>
       )}
     </>
   );
@@ -167,9 +183,7 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
         <Link
           href={back}
           aria-label={t("back")}
-          onClick={(event) => {
-            if (dirty && !window.confirm(t("discardChanges"))) event.preventDefault();
-          }}
+          onClick={guardLeave}
           className="flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-brand-50"
         >
           <ChevronLeftIcon size={26} />

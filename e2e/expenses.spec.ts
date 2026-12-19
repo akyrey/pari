@@ -100,3 +100,17 @@ test("receipt rows: focus follows added rows and discounts can be made negative"
   await expect(sign).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Totale scontrino").locator("..")).toContainText("18,00");
 });
+
+test("asks before leaving the editor with unsaved changes", async ({ page }) => {
+  const url = await createEvent(page, "Bozza", "Rossi");
+  await page.getByRole("link", { name: "Nuova spesa" }).click();
+  await page.getByLabel("Descrizione").fill("Gelati");
+
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await page.getByRole("link", { name: "Torna alla home" }).click();
+  await expect(page.getByLabel("Descrizione")).toHaveValue("Gelati");
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("link", { name: "Indietro" }).click();
+  await page.waitForURL(url);
+});
