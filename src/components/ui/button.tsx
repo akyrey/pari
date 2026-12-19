@@ -1,0 +1,37 @@
+import type { ButtonHTMLAttributes } from "react";
+import { cx } from "./cx";
+
+type Variant = "primary" | "secondary" | "danger" | "ghost";
+
+const VARIANT_CLASSES: Record<Variant, string> = {
+  primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50",
+  secondary: "border border-line bg-surface text-ink hover:bg-brand-50 disabled:opacity-50",
+  danger: "border border-line bg-surface text-owes hover:bg-brand-50 disabled:opacity-50",
+  ghost: "text-brand-700 hover:bg-brand-50 disabled:opacity-50",
+};
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  readonly variant?: Variant;
+  readonly block?: boolean;
+}
+
+export function Button({
+  variant = "primary",
+  block,
+  className,
+  type = "button",
+  ...rest
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={cx(
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-base font-semibold transition-colors disabled:cursor-not-allowed",
+        VARIANT_CLASSES[variant],
+        block && "w-full",
+        className,
+      )}
+      {...rest}
+    />
+  );
+}

@@ -1,0 +1,8 @@
+{
+  "app": {
+    "name": "Pari",
+    "tagline": "Dividete le spese tra famiglie e amici, e saldate con un tocco.",
+    "comingSoon": "In arrivo: crea un evento, condividi il link, siamo pari."
+  },
+  "language": { "label": "Lingua", "it": "Italiano", "en": "English" }
+}

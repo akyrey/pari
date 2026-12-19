@@ -1,0 +1,8 @@
+{
+  "app": {
+    "name": "Pari",
+    "tagline": "Split shared expenses between families and friends, and settle up in one tap.",
+    "comingSoon": "Coming soon: create an event, share the link, you're even."
+  },
+  "language": { "label": "Language", "it": "Italiano", "en": "English" }
+}
