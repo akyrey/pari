@@ -21,6 +21,9 @@ export default defineConfig({
       DATABASE_DRIVER: "pglite",
       PGLITE_DATA_DIR: "memory://",
       APP_URL: `http://localhost:${PORT}`,
+      // Throwaway test-only values: production mode requires these secrets to be present.
+      SIGNING_SECRET: "e2e-signing-secret-not-for-production-use",
+      CRON_SECRET: "e2e-cron-secret-not-for-production-use-0000",
     },
   },
 });

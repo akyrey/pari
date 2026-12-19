@@ -20,6 +20,13 @@ export interface LogEntry {
   readonly diff?: Record<string, unknown>;
 }
 
+export interface WriteOutcome<T> {
+  readonly result: T;
+  readonly log: readonly LogEntry[];
+  /** Attribute the log to this participant (e.g. a family registering itself). */
+  readonly actorOverride?: string;
+}
+
 export interface WriteOptions {
   /** Allow writes while the event is settled/archived (e.g. reopen, unarchive). */
   readonly allowClosed?: boolean;
@@ -33,7 +40,7 @@ export interface WriteOptions {
 export async function withEventWrite<T>(
   db: Database,
   ctx: WriteContext,
-  fn: (tx: Transaction) => Promise<{ result: T; log: readonly LogEntry[] }>,
+  fn: (tx: Transaction) => Promise<WriteOutcome<T>>,
   options: WriteOptions = {},
 ): Promise<T> {
   return db.transaction(async (tx) => {
@@ -47,10 +54,10 @@ export async function withEventWrite<T>(
       throw new DomainError("event_readonly", "event is not open");
     }
 
-    const { result, log } = await fn(tx);
+    const { result, log, actorOverride } = await fn(tx);
     if (log.length === 0) return result;
 
-    const actor = await resolveActor(tx, ctx);
+    const actor = actorOverride ?? (await resolveActor(tx, ctx));
     await tx
       .update(events)
       .set({ revision: sql`${events.revision} + 1`, updatedAt: sql`now()` })

@@ -1,8 +1,108 @@
 {
   "app": {
     "name": "Pari",
-    "tagline": "Split shared expenses between families and friends, and settle up in one tap.",
-    "comingSoon": "Coming soon: create an event, share the link, you're even."
+    "tagline": "Split shared expenses between families and friends, and settle up in one tap."
   },
-  "language": { "label": "Language", "it": "Italiano", "en": "English" }
+  "language": { "label": "Language", "it": "Italiano", "en": "English" },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "remove": "Remove",
+    "close": "Close",
+    "add": "Add",
+    "saving": "Saving…",
+    "optional": "optional",
+    "copy": "Copy",
+    "copied": "Copied!"
+  },
+  "home": {
+    "createTitle": "New event",
+    "eventName": "Event name",
+    "eventNamePlaceholder": "Dinner at Mario's",
+    "eventDate": "Date",
+    "yourFamily": "Your family",
+    "create": "Create event",
+    "creating": "Creating…",
+    "myEvents": "My events",
+    "noEvents": "Events you create or open will show up here, on this device only.",
+    "forget": "Remove from list",
+    "profileTitle": "My profile",
+    "profileHint": "Stored on this device only: pre-fills new events.",
+    "profileSaved": "Profile saved"
+  },
+  "family": {
+    "name": "Family name",
+    "namePlaceholder": "Smith",
+    "weight": "People",
+    "weightHint": "How many people it counts for (e.g. 2 adults + 1 child = 2.5).",
+    "satispay": "Satispay link",
+    "satispayHint": "Paste the link from the Satispay app (Receive → Share).",
+    "satispayValid": "Valid Satispay link",
+    "satispayInvalid": "This doesn't look like a Satispay link",
+    "heads": "{count, plural, one {# person} other {# people}}",
+    "noSatispay": "No Satispay",
+    "addTitle": "Add family",
+    "editTitle": "Edit family",
+    "you": "you",
+    "removeConfirm": "Remove the family “{name}”?"
+  },
+  "event": {
+    "tabs": {
+      "expenses": "Expenses",
+      "balances": "Balances",
+      "families": "Families",
+      "activity": "Activity"
+    },
+    "share": "Share",
+    "shareTitle": "Share the event",
+    "shareHint": "Anyone with the link can view and edit the event.",
+    "linkCopied": "Link copied",
+    "settings": "Event settings",
+    "youAre": "You are",
+    "whoAreYou": "Who are you?",
+    "whoAreYouHint": "Pick your family: it is only used to sign your changes.",
+    "imNew": "I'm a new family",
+    "changeIdentity": "Change",
+    "readonly": "Read-only event",
+    "expensesComingSoon": "Expenses will appear here.",
+    "balancesComingSoon": "Balances will appear here.",
+    "notFoundTitle": "Event not found",
+    "notFoundBody": "The link is invalid or the event was deleted.",
+    "backHome": "Back to home"
+  },
+  "activity": {
+    "empty": "No activity yet.",
+    "someone": "Someone",
+    "create": "created",
+    "update": "edited",
+    "delete": "deleted",
+    "restore": "restored",
+    "entity": {
+      "event": "the event",
+      "participant": "the family",
+      "expense": "the expense",
+      "payment": "the payment",
+      "attachment": "the attachment"
+    }
+  },
+  "errors": {
+    "required": "Required",
+    "too_long": "Too long",
+    "invalid_date": "Invalid date",
+    "weight_range": "From 0.5 to 20",
+    "weight_step": "Use steps of 0.5",
+    "satispay_invalid_url": "Not a valid link",
+    "satispay_unsupported_host": "The link must be from satispay.com",
+    "satispay_unsupported_path": "I don't recognise this Satispay link",
+    "satispay_invalid_id": "The Satispay code is invalid",
+    "duplicate_name": "A family with this name already exists",
+    "limit_reached": "You reached the limit",
+    "event_readonly": "The event is read-only",
+    "participant_in_use": "This family appears in expenses or payments: remove those first",
+    "not_found": "Not found",
+    "conflict": "Someone else changed this item",
+    "invalid_input": "Check the highlighted fields",
+    "unexpected": "Something went wrong. Please try again."
+  }
 }

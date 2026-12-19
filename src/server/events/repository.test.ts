@@ -122,6 +122,18 @@ describe("updateEvent", () => {
 });
 
 describe("participants", () => {
+  it("attributes a self-registered family's creation to itself", async () => {
+    const { eventId } = await newEvent();
+    const neri = await addParticipant(
+      handle.db,
+      { eventId, actorParticipantId: null },
+      { name: "Neri", weight: 1, satispayId: null },
+      { selfRegistration: true },
+    );
+    const [latest] = await listActivity(handle.db, eventId);
+    expect(latest?.actorParticipant).toBe(neri.id);
+  });
+
   it("adds families in order with case-insensitive unique names", async () => {
     const { eventId } = await newEvent();
     const ctx = { eventId, actorParticipantId: null };

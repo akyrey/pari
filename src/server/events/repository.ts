@@ -206,6 +206,7 @@ export async function addParticipant(
   db: Database,
   ctx: WriteContext,
   input: FamilyInput,
+  { selfRegistration = false }: { readonly selfRegistration?: boolean } = {},
 ): Promise<{ id: string; sortOrder: number }> {
   const family = normalize(input);
   return withEventWrite(db, ctx, async (tx) => {
@@ -227,7 +228,11 @@ export async function addParticipant(
     const log: LogEntry[] = [
       { action: "create", entityType: "participant", entityId: id, diff: { name: family.name } },
     ];
-    return { result: { id, sortOrder: nextOrder }, log };
+    return {
+      result: { id, sortOrder: nextOrder },
+      log,
+      ...(selfRegistration ? { actorOverride: id } : {}),
+    };
   });
 }
 

@@ -1,8 +1,108 @@
 {
   "app": {
     "name": "Pari",
-    "tagline": "Dividete le spese tra famiglie e amici, e saldate con un tocco.",
-    "comingSoon": "In arrivo: crea un evento, condividi il link, siamo pari."
+    "tagline": "Dividete le spese tra famiglie e amici, e saldate con un tocco."
   },
-  "language": { "label": "Lingua", "it": "Italiano", "en": "English" }
+  "language": { "label": "Lingua", "it": "Italiano", "en": "English" },
+  "common": {
+    "save": "Salva",
+    "cancel": "Annulla",
+    "edit": "Modifica",
+    "remove": "Rimuovi",
+    "close": "Chiudi",
+    "add": "Aggiungi",
+    "saving": "Salvataggio…",
+    "optional": "facoltativo",
+    "copy": "Copia",
+    "copied": "Copiato!"
+  },
+  "home": {
+    "createTitle": "Nuovo evento",
+    "eventName": "Nome dell'evento",
+    "eventNamePlaceholder": "Cena da Mario",
+    "eventDate": "Data",
+    "yourFamily": "La tua famiglia",
+    "create": "Crea evento",
+    "creating": "Creazione…",
+    "myEvents": "I miei eventi",
+    "noEvents": "Gli eventi che crei o apri compariranno qui, solo su questo dispositivo.",
+    "forget": "Rimuovi dall'elenco",
+    "profileTitle": "Il mio profilo",
+    "profileHint": "Salvato solo su questo dispositivo: precompila i nuovi eventi.",
+    "profileSaved": "Profilo salvato"
+  },
+  "family": {
+    "name": "Nome della famiglia",
+    "namePlaceholder": "Rossi",
+    "weight": "Persone",
+    "weightHint": "Quante persone conta (es. 2 adulti + 1 bambino = 2,5).",
+    "satispay": "Link Satispay",
+    "satispayHint": "Incolla il link dalla app Satispay (Ricevi → Condividi).",
+    "satispayValid": "Link Satispay valido",
+    "satispayInvalid": "Non sembra un link Satispay",
+    "heads": "{count, plural, one {# persona} other {# persone}}",
+    "noSatispay": "Nessun Satispay",
+    "addTitle": "Aggiungi famiglia",
+    "editTitle": "Modifica famiglia",
+    "you": "tu",
+    "removeConfirm": "Rimuovere la famiglia «{name}»?"
+  },
+  "event": {
+    "tabs": {
+      "expenses": "Spese",
+      "balances": "Saldi",
+      "families": "Famiglie",
+      "activity": "Attività"
+    },
+    "share": "Condividi",
+    "shareTitle": "Condividi l'evento",
+    "shareHint": "Chiunque abbia il link può vedere e modificare l'evento.",
+    "linkCopied": "Link copiato",
+    "settings": "Impostazioni evento",
+    "youAre": "Tu sei",
+    "whoAreYou": "Chi sei?",
+    "whoAreYouHint": "Scegli la tua famiglia: serve solo per firmare le tue modifiche.",
+    "imNew": "Sono una nuova famiglia",
+    "changeIdentity": "Cambia",
+    "readonly": "Evento in sola lettura",
+    "expensesComingSoon": "Qui arriveranno le spese.",
+    "balancesComingSoon": "Qui arriveranno i saldi.",
+    "notFoundTitle": "Evento non trovato",
+    "notFoundBody": "Il link non è valido oppure l'evento è stato eliminato.",
+    "backHome": "Torna alla home"
+  },
+  "activity": {
+    "empty": "Ancora nessuna attività.",
+    "someone": "Qualcuno",
+    "create": "ha creato",
+    "update": "ha modificato",
+    "delete": "ha eliminato",
+    "restore": "ha ripristinato",
+    "entity": {
+      "event": "l'evento",
+      "participant": "la famiglia",
+      "expense": "la spesa",
+      "payment": "il pagamento",
+      "attachment": "l'allegato"
+    }
+  },
+  "errors": {
+    "required": "Campo obbligatorio",
+    "too_long": "Troppo lungo",
+    "invalid_date": "Data non valida",
+    "weight_range": "Da 0,5 a 20",
+    "weight_step": "Usa multipli di 0,5",
+    "satispay_invalid_url": "Non è un link valido",
+    "satispay_unsupported_host": "Il link deve essere di satispay.com",
+    "satispay_unsupported_path": "Non riconosco questo link Satispay",
+    "satispay_invalid_id": "Il codice Satispay non è valido",
+    "duplicate_name": "Esiste già una famiglia con questo nome",
+    "limit_reached": "Hai raggiunto il limite",
+    "event_readonly": "L'evento è in sola lettura",
+    "participant_in_use": "Questa famiglia compare in spese o pagamenti: rimuovili prima",
+    "not_found": "Non trovato",
+    "conflict": "Qualcun altro ha modificato questo elemento",
+    "invalid_input": "Controlla i campi evidenziati",
+    "unexpected": "Qualcosa è andato storto. Riprova."
+  }
 }
