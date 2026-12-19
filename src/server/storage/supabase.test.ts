@@ -58,14 +58,40 @@ describe("supabase storage driver", () => {
     });
   });
 
-  it("reads objects, mapping 404/400 to null", async () => {
+  it("reads objects with their stored type, mapping 404/400 to null", async () => {
     const { storage, call } = setup([
-      new Response(new Uint8Array([9, 8]), { status: 200 }),
+      new Response(new Uint8Array([9, 8]), {
+        status: 200,
+        headers: { "Content-Type": "image/webp" },
+      }),
       json({ error: "not_found" }, 400),
     ]);
-    expect(await storage.read(PATH)).toEqual(new Uint8Array([9, 8]));
+    expect(await storage.read(PATH, 10)).toEqual({
+      bytes: new Uint8Array([9, 8]),
+      contentType: "image/webp",
+    });
     expect(call(0).url).toBe(`${BASE}/storage/v1/object/authenticated/attachments/${PATH}`);
-    expect(await storage.read(PATH)).toBeNull();
+    expect(await storage.read(PATH, 10)).toBeNull();
+  });
+
+  it("stops reading objects larger than the limit", async () => {
+    const declared = new Response(new Uint8Array(20), {
+      status: 200,
+      headers: { "Content-Length": "20" },
+    });
+    const streamed = new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array(8));
+          controller.enqueue(new Uint8Array(8));
+          controller.close();
+        },
+      }),
+      { status: 200 },
+    );
+    const { storage } = setup([declared, streamed]);
+    expect(await storage.read(PATH, 10)).toEqual("too_large");
+    expect(await storage.read(PATH, 10)).toEqual("too_large");
   });
 
   it("removes objects in one request and throws on server errors", async () => {

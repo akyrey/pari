@@ -9,6 +9,7 @@ import { createExpense, deleteExpense } from "../expenses/repository";
 import {
   ATTACHMENT_LIMITS,
   confirmUpload,
+  countAttachments,
   deleteAttachment,
   listAttachments,
   purgeAttachments,
@@ -90,7 +91,7 @@ describe("attachments repository", () => {
     expect(await handle.db.select().from(attachments).where(eq(attachments.id, id))).toEqual([]);
   });
 
-  it("rejects a missing upload, an oversized object and a second confirm", async () => {
+  it("rejects a missing upload, more bytes than declared and a second confirm", async () => {
     const s = await setup();
     const { attachmentId } = await requestUpload(handle.db, s.storage.driver, s.ctx, {
       expenseId: s.expenseId,
@@ -101,19 +102,60 @@ describe("attachments repository", () => {
       confirmUpload(handle.db, s.storage.driver, s.ctx, attachmentId),
     ).rejects.toMatchObject({ code: "invalid_input" });
 
-    const big = new Uint8Array(ATTACHMENT_LIMITS.maxBytes["image/jpeg"] + 1);
-    big.set(JPEG);
+    // Declares 12 bytes (counted against the quota), then uploads more.
     const id = await upload(s, JPEG, "image/jpeg");
-    s.storage.objects.set([...s.storage.objects.keys()][0] ?? "", big);
+    const path = [...s.storage.objects.keys()][0] ?? "";
+    s.storage.objects.set(path, new Uint8Array([...JPEG, 0, 0]));
     await expect(confirmUpload(handle.db, s.storage.driver, s.ctx, id)).rejects.toMatchObject({
       code: "invalid_input",
     });
+    expect(s.storage.objects.has(path)).toBe(false);
 
     const ok = await upload(s, PDF, "application/pdf");
     await confirmUpload(handle.db, s.storage.driver, s.ctx, ok);
     await expect(confirmUpload(handle.db, s.storage.driver, s.ctx, ok)).rejects.toMatchObject({
       code: "not_found",
     });
+  });
+
+  it("rejects a stored content type that differs from the declared one", async () => {
+    const s = await setup();
+    const id = await upload(s, PDF, "application/pdf");
+    const path = [...s.storage.objects.keys()][0] ?? "";
+    s.storage.types.set(path, "text/html");
+    await expect(confirmUpload(handle.db, s.storage.driver, s.ctx, id)).rejects.toMatchObject({
+      code: "invalid_input",
+    });
+    const ok = await upload(s, PDF, "application/pdf");
+    s.storage.types.set([...s.storage.objects.keys()][0] ?? "", "application/pdf; charset=x");
+    await expect(confirmUpload(handle.db, s.storage.driver, s.ctx, ok)).resolves.toBeUndefined();
+  });
+
+  it("refuses to confirm expired reservations or uploads for deleted expenses", async () => {
+    const s = await setup();
+    const stale = await upload(s, JPEG, "image/jpeg");
+    await handle.db
+      .update(attachments)
+      .set({ createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) })
+      .where(eq(attachments.id, stale));
+    await expect(confirmUpload(handle.db, s.storage.driver, s.ctx, stale)).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await handle.db.delete(attachments).where(eq(attachments.id, stale)); // keep purge test exact
+    const orphan = await upload(s, JPEG, "image/jpeg");
+    await deleteExpense(handle.db, s.ctx, s.expenseId);
+    await expect(confirmUpload(handle.db, s.storage.driver, s.ctx, orphan)).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("counts visible attachments per expense", async () => {
+    const s = await setup();
+    for (const bytes of [JPEG, JPEG]) {
+      await confirmUpload(handle.db, s.storage.driver, s.ctx, await upload(s, bytes, "image/jpeg"));
+    }
+    await upload(s, JPEG, "image/jpeg"); // pending: not counted
+    expect(await countAttachments(handle.db, s.eventId)).toEqual(new Map([[s.expenseId, 2]]));
   });
 
   it("validates type and size up front", async () => {

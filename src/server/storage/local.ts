@@ -1,10 +1,12 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { signParams, verifyParams } from "./signing";
 import { assertStoragePath, isStoragePath, type StorageDriver, type UploadTarget } from "./types";
 
 export const LOCAL_FILES_ROUTE = "/api/files";
 const UPLOAD_TTL_SECONDS = 10 * 60;
+/** Read URLs expire on 10-minute boundaries so refreshes reuse the same URL (and cache). */
+const READ_EXPIRY_BUCKET_MS = 10 * 60 * 1000;
 
 type Operation = "put" | "get";
 
@@ -33,8 +35,8 @@ export function createLocalStorage(options: { dir: string; secret: string }): Lo
     assertStoragePath(path);
     return join(root, path);
   };
-  const signedUrl = (fields: Record<string, string>, ttlSeconds: number) =>
-    `${LOCAL_FILES_ROUTE}?${new URLSearchParams(signParams(fields, ttlSeconds, options.secret))}`;
+  const signedUrl = (fields: Record<string, string>, ttlSeconds: number, now = Date.now()) =>
+    `${LOCAL_FILES_ROUTE}?${new URLSearchParams(signParams(fields, ttlSeconds, options.secret, now))}`;
 
   return {
     async createUploadUrl(path, mime, maxBytes): Promise<UploadTarget> {
@@ -49,10 +51,11 @@ export function createLocalStorage(options: { dir: string; secret: string }): Lo
 
     async createReadUrls(paths, ttlSeconds) {
       // The route derives Content-Type by sniffing the stored (already verified) bytes.
+      const now = Math.ceil(Date.now() / READ_EXPIRY_BUCKET_MS) * READ_EXPIRY_BUCKET_MS;
       return new Map(
         paths.map((path) => {
           assertStoragePath(path);
-          return [path, signedUrl({ op: "get", path }, ttlSeconds)] as const;
+          return [path, signedUrl({ op: "get", path }, ttlSeconds, now)] as const;
         }),
       );
     },
@@ -70,12 +73,16 @@ export function createLocalStorage(options: { dir: string; secret: string }): Lo
     async write(path, bytes) {
       const file = fileOf(path);
       await mkdir(dirname(file), { recursive: true });
-      await writeFile(file, bytes);
+      // "wx": an upload URL cannot overwrite a file that was already uploaded (and verified).
+      await writeFile(file, bytes, { flag: "wx" });
     },
 
-    async read(path) {
+    async read(path, maxBytes) {
       try {
-        return new Uint8Array(await readFile(fileOf(path)));
+        const file = fileOf(path);
+        if ((await stat(file)).size > maxBytes) return "too_large";
+        // Type was enforced by the signed upload route, so it is not tracked here.
+        return { bytes: new Uint8Array(await readFile(file)), contentType: null };
       } catch (error) {
         if (isMissing(error)) return null;
         throw error;

@@ -13,6 +13,26 @@ interface SignedEntry {
   readonly error: string | null;
 }
 
+async function readCapped(response: Response, maxBytes: number) {
+  if (Number(response.headers.get("content-length") ?? 0) > maxBytes) {
+    await response.body?.cancel();
+    return null;
+  }
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = response.body?.getReader();
+  for (;;) {
+    const chunk = reader ? await reader.read() : { done: true as const, value: undefined };
+    if (chunk.done) return Buffer.concat(chunks);
+    size += chunk.value.length;
+    if (size > maxBytes) {
+      await reader?.cancel();
+      return null;
+    }
+    chunks.push(chunk.value);
+  }
+}
+
 /** Supabase Storage over its REST API (private bucket, service-role key, server side only). */
 export function createSupabaseStorage(options: SupabaseOptions): StorageDriver {
   const doFetch = options.fetch ?? fetch;
@@ -61,13 +81,15 @@ export function createSupabaseStorage(options: SupabaseOptions): StorageDriver {
       );
     },
 
-    async read(path) {
+    async read(path, maxBytes) {
       assertStoragePath(path);
       const response = await request(`/object/authenticated/${bucket}/${path}`);
       // Supabase answers 400 with a not_found body for missing objects.
       if (response.status === 404 || response.status === 400) return null;
       await ensureOk(response, "read");
-      return new Uint8Array(await response.arrayBuffer());
+      const bytes = await readCapped(response, maxBytes);
+      if (!bytes) return "too_large";
+      return { bytes: new Uint8Array(bytes), contentType: response.headers.get("content-type") };
     },
 
     async remove(paths) {

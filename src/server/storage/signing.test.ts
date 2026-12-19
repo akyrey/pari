@@ -24,4 +24,10 @@ describe("signed storage URLs", () => {
     expect(verifyParams(unsigned, SECRET, NOW)).toBeNull();
     expect(verifyParams({ ...params, sig: "short" }, SECRET, NOW)).toBeNull();
   });
+
+  it("does not let field boundaries shift between keys and values", () => {
+    const params = signParams({ op: "get", path: "P" }, 60, SECRET, NOW);
+    const { op: _op, path: _path, ...rest } = params;
+    expect(verifyParams({ ...rest, "op=get&path": "P" }, SECRET, NOW)).toBeNull();
+  });
 });

@@ -12,7 +12,7 @@ import {
   type WriteContext,
 } from "../events/write";
 import { storagePath } from "../storage/types";
-import type { StorageDriver, UploadTarget } from "../storage/types";
+import type { StorageDriver, StoredObject, UploadTarget } from "../storage/types";
 import {
   ATTACHMENT_BYTES_PER_EVENT,
   ATTACHMENT_MIMES,
@@ -133,7 +133,13 @@ export async function requestUpload(
   return { attachmentId: row.id, upload };
 }
 
-async function findAttachment(db: Executor, eventId: string, id: string) {
+type AttachmentRow = typeof attachments.$inferSelect;
+
+async function findAttachment(
+  db: Executor,
+  eventId: string,
+  id: string,
+): Promise<AttachmentRow | null> {
   if (!isUuid(id)) return null;
   const [row] = await db
     .select()
@@ -142,7 +148,28 @@ async function findAttachment(db: Executor, eventId: string, id: string) {
   return row ?? null;
 }
 
-/** Checks the uploaded bytes (size and magic number) and makes the attachment visible. */
+function isAcceptable(stored: StoredObject, pending: { mime: AttachmentMime }): boolean {
+  const recordedType = stored.contentType?.split(";")[0]?.trim().toLowerCase();
+  return (
+    stored.bytes.length > 0 &&
+    sniffMime(stored.bytes) === pending.mime &&
+    // Supabase serves the type the uploader sent: it must be the declared one.
+    (recordedType === undefined || recordedType === pending.mime)
+  );
+}
+
+async function rejectUpload(db: Database, storage: StorageDriver, row: AttachmentRow) {
+  await storage.remove([row.storagePath]);
+  await db
+    .delete(attachments)
+    .where(and(eq(attachments.id, row.id), eq(attachments.status, "pending")));
+  throw new DomainError("invalid_input", "uploaded file rejected", { reason: "bad_file" });
+}
+
+/**
+ * Verifies the uploaded object (no larger than declared, so quotas hold; magic bytes and
+ * stored type match) and makes the attachment visible.
+ */
 export async function confirmUpload(
   db: Database,
   storage: StorageDriver,
@@ -150,24 +177,24 @@ export async function confirmUpload(
   id: string,
 ): Promise<void> {
   const pending = await findAttachment(db, ctx.eventId, id);
-  if (!pending || pending.status !== "pending" || pending.deletedAt) {
+  const expiredBefore = Date.now() - ATTACHMENT_LIMITS.pendingTtlMs;
+  if (
+    !pending ||
+    pending.status !== "pending" ||
+    pending.deletedAt ||
+    pending.createdAt.getTime() < expiredBefore
+  ) {
     throw new DomainError("not_found", "attachment not found");
   }
-  const bytes = await storage.read(pending.storagePath);
-  const valid =
-    bytes !== null &&
-    bytes.length > 0 &&
-    bytes.length <= ATTACHMENT_LIMITS.maxBytes[pending.mime] &&
-    sniffMime(bytes) === pending.mime;
-  if (!valid || !bytes) {
-    await storage.remove([pending.storagePath]);
-    await db.delete(attachments).where(eq(attachments.id, id));
-    throw new DomainError("invalid_input", "uploaded file rejected", { reason: "bad_file" });
+  const stored = await storage.read(pending.storagePath, pending.sizeBytes);
+  if (stored === null || stored === "too_large" || !isAcceptable(stored, pending)) {
+    return rejectUpload(db, storage, pending);
   }
   await withEventWrite(db, ctx, async (tx) => {
+    await assertLiveExpense(tx, ctx.eventId, pending.expenseId);
     const updated = await tx
       .update(attachments)
-      .set({ status: "ready", sizeBytes: bytes.length })
+      .set({ status: "ready", sizeBytes: stored.bytes.length })
       .where(and(eq(attachments.id, id), eq(attachments.status, "pending")))
       .returning({ id: attachments.id });
     if (updated.length === 0) throw new DomainError("not_found", "attachment not found");
@@ -207,6 +234,26 @@ export async function deleteAttachment(db: Database, ctx: WriteContext, id: stri
       ],
     };
   });
+}
+
+/** Number of visible attachments per expense (for the expense list). */
+export async function countAttachments(
+  db: Executor,
+  eventId: string,
+): Promise<Map<string, number>> {
+  const rows = await db
+    .select({ expenseId: attachments.expenseId, n: count() })
+    .from(attachments)
+    .where(
+      and(
+        eq(attachments.eventId, eventId),
+        eq(attachments.status, "ready"),
+        isNull(attachments.deletedAt),
+        isNull(attachments.purgedAt),
+      ),
+    )
+    .groupBy(attachments.expenseId);
+  return new Map(rows.map((row) => [row.expenseId, row.n]));
 }
 
 /** Visible attachments (ready, not deleted, file still stored), oldest first. */
@@ -285,7 +332,9 @@ export async function purgeAttachments(
     const pendingIds = ids("pending");
     const readyIds = ids("ready");
     if (pendingIds.length > 0) {
-      await db.delete(attachments).where(inArray(attachments.id, pendingIds));
+      await db
+        .delete(attachments)
+        .where(and(inArray(attachments.id, pendingIds), eq(attachments.status, "pending")));
     }
     if (readyIds.length > 0) {
       await db.update(attachments).set({ purgedAt: now }).where(inArray(attachments.id, readyIds));

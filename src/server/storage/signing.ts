@@ -6,7 +6,7 @@ const canonical = (params: Params) =>
   Object.keys(params)
     .filter((key) => key !== "sig")
     .sort()
-    .map((key) => `${key}=${encodeURIComponent(params[key] ?? "")}`)
+    .map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(params[key] ?? "")}`)
     .join("&");
 
 const hmac = (secret: string, payload: string) =>

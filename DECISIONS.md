@@ -167,8 +167,16 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   cannot encode WebP) at a long edge of at most 1600 px. Drawing to a canvas drops EXIF and GPS.
   HEIC is decoded where the browser can (Safari); elsewhere the user sees "pick a JPEG or take a
   screenshot".
-- **Supabase upload size:** signed upload URLs do not limit size. The owner should set the
-  bucket's file size limit to 5 MB. Confirm rejects anything larger in any case.
+- **Supabase bucket setup (owner):** create a **private** bucket with a 5 MB file size limit
+  and allowed MIME types `image/webp, image/jpeg, application/pdf`. Signed upload URLs bind
+  neither size nor type, so confirm enforces both in any case:
+  - It reads at most the declared size and streams without buffering past it.
+  - It requires the stored Content-Type to equal the declared type.
+  - It rejects reservations older than 24 h and re-checks that the expense is still live.
+- **Local driver hardening:** a file is written only once (a replayed upload URL gets 409).
+  Read URLs expire on 10-minute boundaries, so refreshes reuse the cached URL, and responses
+  are never cached beyond the signature's expiry. Production builds may use the local driver
+  (E2E runs `next start` with it), so the env does not forbid it.
 - **New expenses:** picked files are prepared at once and queued with local previews. They are
   uploaded right after the expense is created. If any upload fails, the editor of the saved
   expense opens with a notice so the user can retry. On existing expenses, files upload

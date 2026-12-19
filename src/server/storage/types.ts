@@ -5,13 +5,21 @@ export interface UploadTarget {
   readonly headers: Readonly<Record<string, string>>;
 }
 
+export interface StoredObject {
+  readonly bytes: Uint8Array;
+  readonly contentType: string | null;
+}
+
 /** Private object storage for attachments. Paths always look like `events/<uuid>/<uuid>`. */
 export interface StorageDriver {
   createUploadUrl(path: string, mime: string, maxBytes: number): Promise<UploadTarget>;
   /** Short-lived read URLs keyed by path; paths that cannot be signed are omitted. */
   createReadUrls(paths: readonly string[], ttlSeconds: number): Promise<Map<string, string>>;
-  /** Whole object, or null when it does not exist. */
-  read(path: string): Promise<Uint8Array | null>;
+  /**
+   * The object's bytes and the Content-Type storage recorded for it (null if not tracked),
+   * "too_large" without buffering past `maxBytes`, or null when it does not exist.
+   */
+  read(path: string, maxBytes: number): Promise<StoredObject | "too_large" | null>;
   /** Deletes objects; missing ones are ignored. */
   remove(paths: readonly string[]): Promise<void>;
 }

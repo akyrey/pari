@@ -41,21 +41,32 @@ describe("local storage driver", () => {
     expect(storage.verifyRequest({ ...query, path: PATH.replace(/2$/, "3") }, "get")).toBeNull();
     expect(storage.verifyRequest(query, "get")?.path).toBe(PATH);
     expect(storage.verifyRequest(query, "put")).toBeNull();
-    expect(storage.verifyRequest(query, "get", Date.now() + 61_000)).toBeNull();
+    expect(storage.verifyRequest(query, "get", Date.now() + 61_000 + 10 * 60_000)).toBeNull();
   });
 
-  it("writes, reads and removes objects", async () => {
-    expect(await storage.read(PATH)).toBeNull();
+  it("writes once, reads within a limit and removes objects", async () => {
+    expect(await storage.read(PATH, 10)).toBeNull();
     await storage.write(PATH, new Uint8Array([1, 2, 3]));
-    expect(await storage.read(PATH)).toEqual(new Uint8Array([1, 2, 3]));
+    await expect(storage.write(PATH, new Uint8Array([4]))).rejects.toThrow();
+    expect(await storage.read(PATH, 10)).toEqual({
+      bytes: new Uint8Array([1, 2, 3]),
+      contentType: null,
+    });
+    expect(await storage.read(PATH, 2)).toBe("too_large");
     await storage.remove([PATH]);
-    expect(await storage.read(PATH)).toBeNull();
+    expect(await storage.read(PATH, 10)).toBeNull();
     await expect(storage.remove([PATH])).resolves.toBeUndefined();
+  });
+
+  it("keeps read URLs stable within a ten-minute window", async () => {
+    const first = await storage.createReadUrls([PATH], 3600);
+    const second = await storage.createReadUrls([PATH], 3600);
+    expect(second.get(PATH)).toBe(first.get(PATH));
   });
 
   it("rejects paths outside the events/<uuid>/<uuid> layout", async () => {
     for (const bad of ["../etc/passwd", `events/${EVENT}/../../x`, `events/${EVENT}`, "/abs"]) {
-      await expect(storage.read(bad)).rejects.toThrow(/storage path/);
+      await expect(storage.read(bad, 10)).rejects.toThrow(/storage path/);
       await expect(storage.createUploadUrl(bad, "image/webp", 10)).rejects.toThrow(/storage path/);
     }
   });
