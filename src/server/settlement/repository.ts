@@ -90,7 +90,7 @@ const isPlanned = (plan: readonly Transfer[], input: Transfer) =>
   );
 
 /** Marks the event settled (with its own log entry) once every balance is zero (§5.1). */
-async function settleIfBalanced(tx: Transaction, eventId: string): Promise<boolean> {
+export async function settleIfBalanced(tx: Transaction, eventId: string): Promise<boolean> {
   const { plan, hasExpenses } = await getSettlement(tx, eventId);
   if (!hasExpenses || plan.length > 0) return false;
   await tx.update(events).set({ status: "settled" }).where(eq(events.id, eventId));

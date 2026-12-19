@@ -15,6 +15,8 @@ import {
 import { eventInputSchema, familyInputSchema } from "@/server/events/schemas";
 import { DomainError } from "@/server/errors";
 import { consumeLimits } from "@/server/request-guard";
+import { archiveEvent, deleteEventPermanently, unarchiveEvent } from "@/server/events/lifecycle";
+import { getStorage } from "@/server/storage";
 import { clientAddress } from "@/server/client-address";
 import { verifyTurnstile } from "@/server/turnstile";
 import { env } from "@/lib/env";
@@ -115,6 +117,45 @@ export async function removeFamilyAction(
       await getDb(),
       { eventId: event.id, actorParticipantId: actorFrom(actor) },
       id as string,
+    );
+    return undefined;
+  });
+}
+
+export async function archiveEventAction(token: string, actor: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const event = await requireEvent(token);
+    await archiveEvent(await getDb(), { eventId: event.id, actorParticipantId: actorFrom(actor) });
+    return undefined;
+  });
+}
+
+export async function unarchiveEventAction(token: string, actor: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const event = await requireEvent(token);
+    await unarchiveEvent(await getDb(), {
+      eventId: event.id,
+      actorParticipantId: actorFrom(actor),
+    });
+    return undefined;
+  });
+}
+
+const confirmNameSchema = z.string().max(200);
+
+/** Permanent delete (SPEC §5.1): the caller must type the event's name. */
+export async function deleteEventAction(
+  token: string,
+  actor: unknown,
+  confirmName: unknown,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const event = await requireEvent(token);
+    await deleteEventPermanently(
+      await getDb(),
+      getStorage(),
+      { eventId: event.id, actorParticipantId: actorFrom(actor) },
+      confirmNameSchema.parse(confirmName),
     );
     return undefined;
   });

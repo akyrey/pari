@@ -304,5 +304,18 @@
     "unavailable": "File unavailable",
     "pdf": "PDF",
     "someFailed": "{count, plural, one {# file not added} other {# files not added}}: {reason}"
+  },
+  "lifecycle": {
+    "archiveTitle": "Archive",
+    "archiveHint": "An archived event becomes read-only for everyone. You can reactivate it at any time.",
+    "archive": "Archive event",
+    "archivedNote": "This event is archived: nobody can change it.",
+    "unarchive": "Reactivate event",
+    "dangerTitle": "Delete permanently",
+    "dangerHint": "Erases this event's expenses, payments, families and receipts forever, for everyone. This cannot be undone.",
+    "confirmLabel": "Type “{name}” to confirm",
+    "deleteForever": "Delete forever",
+    "deleting": "Deleting…",
+    "nameMismatch": "The name does not match"
   }
 }

@@ -239,3 +239,13 @@ environment forced one. Newest last. Each entry: context → decision → conseq
     2000 payments, four or more times the live limits of SPEC §8.4.
   - The daily cron keeps the newest 1000 activity entries per event. The page shows 100, and
     undo/restore only needs the recent ones.
+- **Archive and permanent delete:**
+  - Archiving freezes an event for everyone. Reactivating returns it to "open", or to "settled"
+    when the balances are already zero.
+  - Permanent delete needs the event's name typed (case-insensitive) and runs in this order:
+    1. The event is archived under the lock, so no new upload can start.
+    2. Its stored files are removed. If storage fails, the event stays archived and the delete
+       can be retried with no orphaned files.
+    3. Payments and expenses are deleted, then the event row; the cascade handles the rest.
+  - Other phones see "Evento non trovato" on their next poll. This closes the D16 note about
+    files on permanent delete.

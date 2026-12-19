@@ -36,6 +36,8 @@ export function RevisionPoller({
           cache: "no-store",
           signal: controller.signal,
         });
+        // Deleted by someone else: re-render, which shows the "event not found" page.
+        if (response.status === 404) router.refresh();
         if (!response.ok) return;
         const body = (await response.json()) as { revision?: unknown };
         if (typeof body.revision === "number" && body.revision !== known.current) router.refresh();
