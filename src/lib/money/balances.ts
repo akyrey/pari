@@ -9,6 +9,8 @@ import type { Balances, Expense, Participant, ParticipantId, Payment } from "./t
 /**
  * Balance(f) = Σ paid by f − Σ shares of f + Σ payments sent by f − Σ payments received by f.
  * Positive = is owed money. Soft-deleted expenses and payments are ignored.
+ * Throws MoneyError on the first invalid expense: writes are validated with the same engine,
+ * so stored data is valid; callers rendering balances still catch and show a generic error.
  */
 export function computeBalances(
   expenses: readonly Expense[],
@@ -33,6 +35,9 @@ export function computeBalances(
     assertCents(payment.amountCents, "payment");
     if (payment.amountCents <= 0)
       throw new MoneyError("invalid_amount", "payments must be positive");
+    if (payment.fromParticipantId === payment.toParticipantId) {
+      throw new MoneyError("invalid_amount", "a family cannot pay itself");
+    }
     add(payment.fromParticipantId, payment.amountCents);
     add(payment.toParticipantId, -payment.amountCents);
   }

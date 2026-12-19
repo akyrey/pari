@@ -49,6 +49,7 @@ describe("allocate", () => {
     ["negative weight", () => allocate(10, [1, -1])],
     ["non-finite weight", () => allocate(10, [Number.NaN])],
     ["too many decimals", () => allocate(10, [0.0001])],
+    ["too many decimals on a large weight", () => allocate(100, [123456789.0004, 1])],
   ])("rejects %s", (_name, call) => {
     expect(call).toThrow(MoneyError);
   });

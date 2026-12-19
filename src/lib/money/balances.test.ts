@@ -93,4 +93,14 @@ describe("computeBalances", () => {
       ),
     ).toThrow(/positive/);
   });
+
+  it("rejects a payment from a family to itself", () => {
+    expect(() =>
+      computeBalances(
+        [],
+        [{ id: "p", fromParticipantId: "rossi", toParticipantId: "rossi", amountCents: 100 }],
+        family,
+      ),
+    ).toThrow(/itself/);
+  });
 });

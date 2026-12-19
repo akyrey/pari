@@ -3,13 +3,14 @@ import { MoneyError } from "./errors";
 
 /** Weights may carry up to 3 decimals (e.g. 0.5 heads, 33.333 %). */
 const WEIGHT_SCALE = 1000;
+const WEIGHT_TOLERANCE = 1e-6;
 
 function toScaledWeight(weight: number): bigint {
   if (!Number.isFinite(weight) || weight < 0) {
     throw new MoneyError("invalid_weights", "weights must be finite and non-negative");
   }
   const scaled = Math.round(weight * WEIGHT_SCALE);
-  if (Math.abs(scaled - weight * WEIGHT_SCALE) > 1e-6 * Math.max(1, scaled)) {
+  if (Math.abs(scaled - weight * WEIGHT_SCALE) > WEIGHT_TOLERANCE) {
     throw new MoneyError("invalid_weights", "weights may have at most 3 decimals");
   }
   return BigInt(scaled);

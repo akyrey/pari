@@ -41,3 +41,20 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   locale-specific.
 - **Decision:** next-intl "without i18n routing": locale comes from the `pari_locale` cookie,
   then `Accept-Language`, then Italian.
+
+## D6 — Currency format follows Intl, not the spec's sample text (Phase 1)
+- **Context:** SPEC §5.5's sample message shows `€42,50`, while §5.9 mandates `Intl` formatting,
+  which yields `42,50 €` for `it-IT` and `€42.50` for English.
+- **Decision:** always use `Intl` (one formatter everywhere: UI, messages). English uses `en-GB`
+  conventions (day/month dates).
+
+## D7 — Amount entry rules (Phase 1)
+- `parseEuroInput` accepts `,` or `.` as decimal separator with 1–2 decimals, grouped thousands
+  (`1.234,56`, `1,234.56`, `1.234.567`), and an optional `€`. A single 3-digit group like `1,234`
+  is ambiguous and rejected; so is whitespace inside digits. Negative amounts only where allowed
+  (discount extras). Max €10,000,000 per amount.
+- Item quantity is capped at 1000 (not in the spec) to keep amounts bounded.
+
+## D8 — Leftover cents favour earlier families (Phase 1)
+- Per SPEC §6.1 the tie-break is participant creation order. Over many tiny shared items the
+  first family can pay a few cents more; accepted for determinism and explainability.
