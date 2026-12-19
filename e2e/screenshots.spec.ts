@@ -145,3 +145,74 @@ test("phase 4: settlement", async ({ page, browser }) => {
   await shot(bianchi, "phase4-after-pagato");
   await bianchi.context().close();
 });
+
+/** A receipt-like photo drawn in the browser (no binary fixtures in the repo). */
+async function receiptPhoto(page: Page): Promise<Buffer> {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 1800;
+    const c = canvas.getContext("2d")!;
+    c.fillStyle = "#8a6e52";
+    c.fillRect(0, 0, 1200, 1800);
+    c.fillStyle = "#fbfaf5";
+    c.fillRect(220, 120, 760, 1560);
+    c.fillStyle = "#222";
+    c.font = "bold 64px monospace";
+    c.fillText("PIZZERIA DA MARIO", 270, 260);
+    c.font = "44px monospace";
+    const rows = [
+      ["2 Margherita", "16,00"],
+      ["1 Diavola", "9,50"],
+      ["3 Birra media", "15,00"],
+      ["Coperto x4", "8,00"],
+      ["Acqua", "3,00"],
+    ];
+    rows.forEach(([label, price], i) => {
+      c.fillText(label!, 270, 420 + i * 90);
+      c.fillText(price!, 780, 420 + i * 90);
+    });
+    c.font = "bold 56px monospace";
+    c.fillText("TOTALE", 270, 960);
+    c.fillText("51,50", 750, 960);
+    return canvas.toDataURL("image/jpeg", 0.9).split(",")[1]!;
+  });
+  return Buffer.from(base64, "base64");
+}
+
+test("phase 5: receipt attachments", async ({ page }) => {
+  const url = await createEvent(page, "Pizzata", "Rossi");
+  await page.getByRole("link", { name: "Nuova spesa" }).click();
+  await page.getByLabel("Descrizione").fill("Da Mario");
+  await page.getByLabel("Totale", { exact: true }).fill("51,50");
+  await page.getByTestId("attachment-input").setInputFiles({
+    name: "scontrino.jpg",
+    mimeType: "image/jpeg",
+    buffer: await receiptPhoto(page),
+  });
+  await expect(page.getByText("Verrà caricata quando salvi").first()).toBeVisible();
+  await page.getByRole("heading", { name: "Ricevute" }).scrollIntoViewIfNeeded();
+  await shot(page, "phase5-editor-queued");
+
+  await page.getByRole("button", { name: "Salva spesa" }).click();
+  await page.waitForURL(url);
+  await page.getByRole("link", { name: /Da Mario/ }).click();
+  await page.getByTestId("attachment-input").setInputFiles({
+    name: "fattura.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n%%EOF\n", "latin1"),
+  });
+  await expect(page.getByRole("link", { name: /Apri PDF 2/ })).toBeVisible();
+  await page.getByRole("heading", { name: "Ricevute" }).scrollIntoViewIfNeeded();
+  await shot(page, "phase5-editor-receipts");
+
+  await page.getByRole("button", { name: "Apri ricevuta 1" }).click();
+  const viewer = page.getByRole("dialog", { name: "Ricevuta 1 di 2" });
+  await viewer.getByRole("img").evaluate((img: HTMLImageElement) => img.decode());
+  await shot(page, "phase5-viewer");
+  await viewer.getByRole("button", { name: "Chiudi" }).click();
+
+  await page.goto(url);
+  await expect(page.getByRole("link", { name: /Da Mario/ })).toContainText("2 ricevute");
+  await shot(page, "phase5-expense-list");
+});

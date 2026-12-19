@@ -47,7 +47,7 @@ export function AttachmentViewer({
       onClose={() => {
         if (!dialogRef.current?.open) onClose();
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none overscroll-contain bg-black/95 p-0 backdrop:bg-black/80"
+      className="m-0 h-dvh max-h-none w-full max-w-none overscroll-contain bg-black p-0 backdrop:bg-black/80"
     >
       <div className="flex h-full flex-col pb-[env(safe-area-inset-bottom)]">
         <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
