@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEvent } from "@/components/event/event-context";
-import { PlusIcon } from "@/components/ui/icons";
+import { PaperclipIcon, PlusIcon } from "@/components/ui/icons";
 import type { Locale } from "@/i18n/locale";
 import { formatCents, formatShortDate } from "@/lib/format/money-format";
 import type { SplitMode } from "@/lib/money/types";
@@ -17,10 +17,12 @@ export interface ExpenseSummary {
   readonly payerIds: readonly string[];
   /** participantId → share; null if the stored expense could not be computed. */
   readonly shares: Readonly<Record<string, number>> | null;
+  readonly attachmentCount: number;
 }
 
 export function ExpenseList({ expenses }: { readonly expenses: readonly ExpenseSummary[] }) {
   const t = useTranslations("expenses");
+  const tAttachments = useTranslations("attachments");
   const locale = useLocale() as Locale;
   const { token, participants, me, readOnly } = useEvent();
   const names = new Map(participants.map((p) => [p.id, p.name]));
@@ -67,8 +69,19 @@ export function ExpenseList({ expenses }: { readonly expenses: readonly ExpenseS
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold">{expense.title}</p>
-                    <p className="truncate text-sm text-ink-muted">
-                      {t("paidBy")} {payers} · {t(`modes.${expense.splitMode}`)}
+                    <p className="flex items-center gap-1 truncate text-sm text-ink-muted">
+                      <span className="truncate">
+                        {t("paidBy")} {payers} · {t(`modes.${expense.splitMode}`)}
+                      </span>
+                      {expense.attachmentCount > 0 && (
+                        <span className="flex shrink-0 items-center gap-0.5">
+                          <PaperclipIcon size={16} />
+                          <span aria-hidden="true">{expense.attachmentCount}</span>
+                          <span className="sr-only">
+                            {tAttachments("count", { count: expense.attachmentCount })}
+                          </span>
+                        </span>
+                      )}
                     </p>
                   </div>
                   <div className="text-right">

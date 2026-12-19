@@ -91,15 +91,15 @@ Milestones:
 
 ## Phase 5 — Receipt attachments
 
-- [ ] Schema: `attachments`; Storage path convention.
-- [ ] Client image pipeline: decode → resize to 1600 px → WebP/JPEG 0.8 (EXIF dropped); HEIC fallback message.
-  - [ ] Test: output has no EXIF/GPS; size within target.
-- [ ] Signed upload URL endpoint: token check, per-expense (5) and per-event (100 MB) quotas, MIME and size allow-list.
-- [ ] Confirm endpoint: magic-byte verification, row creation, activity log entry.
-- [ ] Viewer: thumbnails + full-screen view via 1 h signed read URLs; PDF opens in a new tab.
-- [ ] Soft delete/restore follows the expense.
-- [ ] Daily cleanup cron: purge files 30 days after deletion (expense or attachment).
-- [ ] E2E: attach photo from file chooser, view it, delete and restore the expense.
+- [x] Schema: `attachments`; Storage path convention.
+- [x] Client image pipeline: decode → resize to 1600 px → WebP/JPEG 0.8 (EXIF dropped); HEIC fallback message.
+  - [x] Test: output has no EXIF/GPS; size within target.
+- [x] Signed upload URL endpoint: token check, per-expense (5) and per-event (100 MB) quotas, MIME and size allow-list.
+- [x] Confirm endpoint: magic-byte verification, row creation, activity log entry.
+- [x] Viewer: thumbnails + full-screen view via 1 h signed read URLs; PDF opens in a new tab.
+- [x] Soft delete/restore follows the expense.
+- [x] Daily cleanup cron: purge files 30 days after deletion (expense or attachment).
+- [x] E2E: attach photo from file chooser, view it, delete and restore the expense.
 
 **Done when:** a receipt photo taken at the table is visible on the other phones, with no location metadata.
 

@@ -20,6 +20,8 @@ export default defineConfig({
     env: {
       DATABASE_DRIVER: "pglite",
       PGLITE_DATA_DIR: "memory://",
+      STORAGE_DRIVER: "local",
+      LOCAL_STORAGE_DIR: ".data/e2e-storage",
       APP_URL: `http://localhost:${PORT}`,
       // Throwaway test-only values: production mode requires these secrets to be present.
       SIGNING_SECRET: "e2e-signing-secret-not-for-production-use",

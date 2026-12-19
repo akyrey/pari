@@ -145,3 +145,48 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   keeps focused fields clear of the sticky header and bottom bars. Still open: the browser /
   Android back gesture is not intercepted (no reliable cross-browser API), and keeping a draft when someone else deletes
   the expense being edited (rare; revisit with real usage).
+
+## D16 — Receipt attachments (Phase 5)
+
+- **Storage drivers:** a small `StorageDriver` interface (sign upload, sign reads, read, remove)
+  with two implementations. `supabase` calls the Storage REST API over `fetch` with the
+  service-role key, server side only, so no SDK is added. `local` (development, tests, E2E)
+  stores files under `LOCAL_STORAGE_DIR` and serves them through `/api/files`. Its URLs are
+  HMAC-signed with `SIGNING_SECRET`, expire, and are bound to one operation (`put` or `get`).
+  Paths are always `events/<uuid>/<uuid>`, which rules out path traversal. Outside production a
+  fixed development secret is used when `SIGNING_SECRET` is unset.
+- **Flow:** "request upload" checks the event is open, the expense is live, and the quotas
+  (5 per expense, 100 MB per event, under the event lock). It then inserts a `pending` row and
+  returns a signed URL, but logs nothing and leaves the revision alone. The browser PUTs the
+  bytes. "Confirm" reads the object back, checks its size and magic bytes (JPEG, WebP, PDF), and
+  marks the row `ready` with an activity entry. A file that fails is removed together with its
+  row. Pending rows count towards quotas for 24 h, then they are purged.
+- **Sizes:** PDFs are capped at 5 MB (SPEC). Re-encoded images are capped at 3 MB on the server,
+  only to bound a misbehaving client, since the browser targets ≤ 500 KB by stepping the
+  quality down 0.8 → 0.65 → 0.5. Images are always re-encoded (WebP, or JPEG where the browser
+  cannot encode WebP) at a long edge of at most 1600 px. Drawing to a canvas drops EXIF and GPS.
+  HEIC is decoded where the browser can (Safari); elsewhere the user sees "pick a JPEG or take a
+  screenshot".
+- **Supabase upload size:** signed upload URLs do not limit size. The owner should set the
+  bucket's file size limit to 5 MB. Confirm rejects anything larger in any case.
+- **New expenses:** picked files are prepared at once and queued with local previews. They are
+  uploaded right after the expense is created. If any upload fails, the editor of the saved
+  expense opens with a notice so the user can retry. On existing expenses, files upload
+  immediately and do not wait for "Salva".
+- **Viewing:** the edit page renders 1-hour signed read URLs. Photos open in a full-screen
+  native `<dialog>`; PDFs open in a new tab (`noopener noreferrer`). The list shows a paperclip
+  count. Deleting a single receipt asks for confirmation and is a logged soft delete. There is
+  no per-attachment restore UI yet; the activity log records it.
+- **Lifecycle and cron:** attachments follow their expense's soft delete because the views only
+  show attachments of live expenses. `GET|POST /api/cron/cleanup` (Vercel Cron sends GET with
+  `Authorization: Bearer CRON_SECRET`, daily at 03:30 UTC) removes files whose attachment or
+  expense was deleted more than 30 days ago (sets `purged_at`), and abandoned pending uploads
+  (row deleted). It is idempotent and works in batches.
+- **Deferred to Phase 6:** the 30 uploads/hour per-IP rate limit (it goes with the other
+  Postgres rate limits), and deleting stored files when an event is permanently deleted (the FK
+  cascade removes rows only, so permanent delete must purge files first).
+- **CSP:** when `STORAGE_DRIVER=supabase`, the Supabase origin is added to `img-src` and
+  `connect-src`.
+- **Coverage:** `src/components/attachments/**` is browser glue (canvas codec, action wiring)
+  and is covered by E2E, as in D11. The pipeline logic lives in `src/lib/attachments` and is
+  unit tested.

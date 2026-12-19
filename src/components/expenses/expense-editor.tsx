@@ -9,6 +9,8 @@ import {
   deleteExpenseAction,
   updateExpenseAction,
 } from "@/app/actions/expenses";
+import { AttachmentsSection, type QueuedFile } from "@/components/attachments/attachments-section";
+import { uploadDeps } from "@/components/attachments/upload-deps";
 import { useEvent } from "@/components/event/event-context";
 import { useLeaveGuard } from "@/components/event/use-leave-guard";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -19,6 +21,8 @@ import { Segmented } from "@/components/ui/segmented";
 import { TextField } from "@/components/ui/text-field";
 import { useErrorMessage } from "@/components/ui/use-error-message";
 import type { Locale } from "@/i18n/locale";
+import type { AttachmentItem } from "@/lib/attachments/item";
+import { uploadPrepared } from "@/lib/attachments/upload";
 import { formatCents } from "@/lib/format/money-format";
 import type { Expense, SplitMode } from "@/lib/money/types";
 import {
@@ -43,9 +47,12 @@ export interface EditableExpense {
 interface ExpenseEditorProps {
   /** Latest server copy when editing; refreshed by polling. */
   readonly record?: EditableExpense;
+  readonly attachments?: readonly AttachmentItem[];
+  /** Set after a create whose queued receipts did not all upload. */
+  readonly uploadFailed?: boolean;
 }
 
-export function ExpenseEditor({ record }: ExpenseEditorProps) {
+export function ExpenseEditor({ record, attachments = [], uploadFailed }: ExpenseEditorProps) {
   const t = useTranslations("expenses");
   const locale = useLocale() as Locale;
   const errorMessage = useErrorMessage();
@@ -73,6 +80,11 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
   const [dirty, setDirty] = useState(false);
   const update = (patch: Partial<ExpenseDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
+    setDirty(true);
+  };
+  const [queue, setQueue] = useState<readonly QueuedFile[]>([]);
+  const updateQueue = (next: readonly QueuedFile[]) => {
+    setQueue(next);
     setDirty(true);
   };
 
@@ -131,7 +143,9 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
       }
       if (result.ok) {
         setDirty(false);
-        router.push(back);
+        const createdId = "id" in result.data ? result.data.id : null;
+        const failed = createdId !== null && (await uploadQueued(createdId));
+        router.push(failed ? `${back}/expense/${createdId}?receipts=failed` : back);
         router.refresh();
         return;
       }
@@ -143,6 +157,16 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
       setErrors(mapServerErrors(result.fieldErrors, draft));
       setFormError(errorMessage(result.error));
     });
+  };
+
+  /** Uploads receipts picked before the expense existed; true if any failed. */
+  const uploadQueued = async (expenseId: string) => {
+    const deps = uploadDeps(token, me?.id ?? null);
+    let failed = false;
+    for (const file of queue) {
+      failed = !(await uploadPrepared(expenseId, file.prepared, deps)).ok || failed;
+    }
+    return failed;
   };
 
   const remove = () => {
@@ -297,6 +321,17 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
             participants={participants}
             errorFor={errorFor}
             meId={me?.id ?? null}
+          />
+        </Card>
+
+        <Card>
+          <AttachmentsSection
+            expenseId={record?.expense.id ?? null}
+            items={attachments}
+            queue={queue}
+            onQueueChange={updateQueue}
+            disabled={readOnly || pending}
+            uploadFailed={uploadFailed}
           />
         </Card>
       </fieldset>

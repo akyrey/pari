@@ -141,7 +141,15 @@
     "duplicate_participant": "Family listed twice",
     "invalid_weights": "Invalid weights",
     "unbalanced": "Balances don't add up",
-    "network": "No connection. Check your network and try again."
+    "network": "No connection. Check your network and try again.",
+    "heic_unsupported": "This browser cannot open HEIC photos: pick a JPEG or take a screenshot.",
+    "unreadable": "This file cannot be read",
+    "unsupported": "Only photos and PDFs can be attached",
+    "too_large": "File too large (5 MB max for PDFs)",
+    "upload_rejected": "The uploaded file is not valid",
+    "upload_failed": "Upload failed. Please try again.",
+    "too_many_attachments": "At most 5 attachments per expense",
+    "storage_full": "The event's receipt storage is full (100 MB)"
   },
   "expenses": {
     "new": "New expense",
@@ -272,5 +280,26 @@
     "reopenHint": "Reopen to change expenses or payments.",
     "yourTurnToPay": "Your turn to pay",
     "youReceive": "You get paid"
+  },
+  "attachments": {
+    "title": "Receipts",
+    "add": "Add photo or PDF",
+    "hint": "Up to {max} files. Photos are downsized and lose their location data.",
+    "uploading": "Uploading…",
+    "uploaded": "Receipt uploaded",
+    "removed": "Receipt deleted",
+    "queued": "Uploaded when you save",
+    "openImage": "Open receipt {n}",
+    "openPdf": "Open PDF {n} in a new tab",
+    "remove": "Delete receipt {n}",
+    "unqueue": "Remove receipt {n}",
+    "removeConfirm": "Delete this receipt?",
+    "close": "Close",
+    "viewerTitle": "Receipt {n} of {total}",
+    "full": "You reached the maximum of {max} attachments",
+    "uploadFailed": "The expense is saved, but some receipts were not uploaded. Try again below.",
+    "count": "{count, plural, one {# receipt} other {# receipts}}",
+    "unavailable": "File unavailable",
+    "pdf": "PDF"
   }
 }

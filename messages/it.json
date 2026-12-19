@@ -141,7 +141,15 @@
     "duplicate_participant": "Famiglia ripetuta",
     "invalid_weights": "Pesi non validi",
     "unbalanced": "Saldi non bilanciati",
-    "network": "Connessione assente. Controlla la rete e riprova."
+    "network": "Connessione assente. Controlla la rete e riprova.",
+    "heic_unsupported": "Questo browser non apre le foto HEIC: scegli un JPEG o fai uno screenshot.",
+    "unreadable": "Non riesco a leggere questo file",
+    "unsupported": "Puoi allegare solo foto o PDF",
+    "too_large": "File troppo grande (massimo 5 MB per i PDF)",
+    "upload_rejected": "Il file caricato non è valido",
+    "upload_failed": "Caricamento non riuscito. Riprova.",
+    "too_many_attachments": "Al massimo 5 allegati per spesa",
+    "storage_full": "Spazio per le ricevute dell'evento esaurito (100 MB)"
   },
   "expenses": {
     "new": "Nuova spesa",
@@ -272,5 +280,26 @@
     "reopenHint": "Riapri per modificare spese o pagamenti.",
     "yourTurnToPay": "Tocca a te",
     "youReceive": "Devi ricevere"
+  },
+  "attachments": {
+    "title": "Ricevute",
+    "add": "Aggiungi foto o PDF",
+    "hint": "Fino a {max} file. Le foto vengono ridotte e perdono i dati di posizione.",
+    "uploading": "Caricamento in corso…",
+    "uploaded": "Ricevuta caricata",
+    "removed": "Ricevuta eliminata",
+    "queued": "Verrà caricata quando salvi",
+    "openImage": "Apri ricevuta {n}",
+    "openPdf": "Apri PDF {n} in una nuova scheda",
+    "remove": "Elimina ricevuta {n}",
+    "unqueue": "Togli ricevuta {n}",
+    "removeConfirm": "Eliminare questa ricevuta?",
+    "close": "Chiudi",
+    "viewerTitle": "Ricevuta {n} di {total}",
+    "full": "Hai raggiunto il massimo di {max} allegati",
+    "uploadFailed": "La spesa è salvata, ma alcune ricevute non sono state caricate. Riprova qui sotto.",
+    "count": "{count, plural, one {# ricevuta} other {# ricevute}}",
+    "unavailable": "File non disponibile",
+    "pdf": "PDF"
   }
 }

@@ -24,6 +24,8 @@ export default defineConfig({
         "src/app/**",
         "src/**/*.d.ts",
         "src/components/{event,expenses,families,home,settlement}/**/*.tsx",
+        // Browser-only glue (canvas codec, server-action wiring), exercised by E2E (D16).
+        "src/components/attachments/**",
         "src/db/schema.ts",
         "src/test/**",
       ],
