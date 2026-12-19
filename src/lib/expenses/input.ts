@@ -4,6 +4,7 @@ import { MAX_CENTS } from "@/lib/money/cents";
 import { itemizedTotal } from "@/lib/money/shares";
 import type { Expense } from "@/lib/money/types";
 import { isoDateSchema } from "@/lib/validation/date";
+import { labelSchema } from "@/lib/validation/text";
 
 export const MAX_ITEMS_PER_EXPENSE = 100;
 export const MAX_EXTRAS_PER_EXPENSE = 10;
@@ -15,7 +16,7 @@ const cents = z.number().int().min(-MAX_CENTS).max(MAX_CENTS);
 const positiveCents = cents.min(1);
 
 const base = z.object({
-  title: z.string().trim().min(1, "required").max(MAX_EXPENSE_TITLE, "too_long"),
+  title: labelSchema(MAX_EXPENSE_TITLE),
   date: isoDateSchema,
   payers: z
     .array(z.object({ participantId, amountCents: positiveCents }))
@@ -41,7 +42,7 @@ const itemizedInput = base.extend({
   items: z
     .array(
       z.object({
-        label: z.string().trim().min(1, "required").max(60, "too_long"),
+        label: labelSchema(60),
         quantity: z.number().int().min(1).max(1000),
         unitPriceCents: cents.min(0),
         assignees: z.array(participantId).min(1, "item_unassigned").max(MAX_FAMILIES),
@@ -52,7 +53,7 @@ const itemizedInput = base.extend({
   extras: z
     .array(
       z.object({
-        label: z.string().trim().min(1, "required").max(40, "too_long"),
+        label: labelSchema(40),
         amountCents: cents,
         distribution: z.enum(["proportional", "equal"]),
       }),

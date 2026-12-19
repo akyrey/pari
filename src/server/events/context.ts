@@ -6,6 +6,7 @@ import { DomainError } from "../errors";
 import {
   findEventByToken,
   getEventSnapshot,
+  isUuid,
   type EventRow,
   type EventSnapshot,
 } from "./repository";
@@ -26,6 +27,7 @@ export const loadEventPage = cache(async (token: string): Promise<EventSnapshot>
   return getEventSnapshot(db, event.id);
 });
 
+/** Attribution only: anything that is not a UUID is ignored rather than failing the write. */
 export function actorFrom(value: unknown): string | null {
-  return typeof value === "string" && value.length <= 64 ? value : null;
+  return typeof value === "string" && isUuid(value) ? value : null;
 }

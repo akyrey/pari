@@ -10,6 +10,8 @@ import {
   setProfile,
 } from "./storage";
 
+const P1 = "00000000-0000-4000-8000-000000000001";
+
 beforeEach(() => localStorage.clear());
 
 describe("local profile", () => {
@@ -60,8 +62,8 @@ describe("my events", () => {
 
 describe("identity per event", () => {
   it("stores which family the visitor is, per event", () => {
-    setIdentity("event-1", "participant-1");
-    expect(getIdentity("event-1")).toBe("participant-1");
+    setIdentity("event-1", P1);
+    expect(getIdentity("event-1")).toBe(P1);
     expect(getIdentity("event-2")).toBeNull();
     setIdentity("event-1", null);
     expect(getIdentity("event-1")).toBeNull();

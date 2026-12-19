@@ -3,7 +3,11 @@
     "name": "Pari",
     "tagline": "Dividete le spese tra famiglie e amici, e saldate con un tocco."
   },
-  "language": { "label": "Lingua", "it": "Italiano", "en": "English" },
+  "language": {
+    "label": "Lingua",
+    "it": "Italiano",
+    "en": "English"
+  },
   "common": {
     "save": "Salva",
     "cancel": "Annulla",
@@ -45,7 +49,8 @@
     "addTitle": "Aggiungi famiglia",
     "editTitle": "Modifica famiglia",
     "you": "tu",
-    "removeConfirm": "Rimuovere la famiglia «{name}»?"
+    "removeConfirm": "Rimuovere la famiglia «{name}»?",
+    "removeSelfConfirm": "Stai per rimuovere la tua famiglia «{name}». Continuare?"
   },
   "event": {
     "tabs": {
@@ -69,7 +74,9 @@
     "balancesComingSoon": "Qui arriveranno i saldi.",
     "notFoundTitle": "Evento non trovato",
     "notFoundBody": "Il link non è valido oppure l'evento è stato eliminato.",
-    "backHome": "Torna alla home"
+    "backHome": "Torna alla home",
+    "tabsLabel": "Sezioni dell'evento",
+    "copyFailed": "Copia non riuscita: tieni premuto il link per copiarlo"
   },
   "activity": {
     "empty": "Ancora nessuna attività.",
@@ -84,6 +91,16 @@
       "expense": "la spesa",
       "payment": "il pagamento",
       "attachment": "l'allegato"
+    },
+    "fields": {
+      "name": "nome",
+      "date": "data",
+      "weight": "persone",
+      "satispay": "Satispay",
+      "title": "titolo",
+      "totalCents": "totale",
+      "splitMode": "divisione",
+      "amountCents": "importo"
     }
   },
   "errors": {

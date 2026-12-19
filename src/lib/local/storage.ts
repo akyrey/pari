@@ -23,7 +23,7 @@ const myEventSchema = z.object({
 });
 export type MyEvent = z.infer<typeof myEventSchema>;
 
-const identitySchema = z.record(z.string(), z.string());
+const identitySchema = z.record(z.string(), z.uuid());
 
 function read(key: string): unknown {
   try {

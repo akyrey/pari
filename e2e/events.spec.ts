@@ -44,7 +44,9 @@ test("two phones open the same link, pick families and see each other", async ({
 
   // The first phone picks up the new family through revision polling.
   await page.getByRole("link", { name: "Famiglie" }).click();
-  await expect(page.getByRole("main").getByText("Bianchi", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("main").getByText("Bianchi", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
   await otherContext.close();
 });
 
@@ -55,7 +57,7 @@ test("rejects a duplicate family name", async ({ page }) => {
     .getByRole("button", { name: "Rossi" })
     .click();
   await page.getByRole("link", { name: "Famiglie" }).click();
-  await page.getByRole("button", { name: "+ Aggiungi famiglia" }).click();
+  await page.getByRole("button", { name: "Aggiungi famiglia" }).click();
   const sheet = page.getByRole("dialog", { name: "Aggiungi famiglia" });
   await sheet.getByLabel("Nome della famiglia").fill("rossi");
   await sheet.getByRole("button", { name: "Salva" }).click();

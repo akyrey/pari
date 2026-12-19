@@ -63,6 +63,7 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   first family can pay a few cents more; accepted for determinism and explainability.
 
 ## D9 — CSP: baseline now, nonce-based in Phase 6 (Phase 2)
+
 - **Context:** SPEC §8.1 asks for a strict CSP. Next.js needs inline scripts for hydration;
   a strict policy requires per-request nonces via `proxy.ts`, which also forces dynamic rendering.
 - **Decision:** Phase 2 ships a baseline CSP (`default-src 'self'`, no third-party origins,
@@ -70,6 +71,7 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   scripts; the nonce-based upgrade is part of the Phase 6 security pass.
 
 ## D10 — Event tabs are routes; data refresh via router.refresh() (Phase 2)
+
 - Tabs are nested routes under `/e/[token]` (bookmarkable, server-rendered). Writes go through
   Server Actions; the client polls `/api/e/[token]/revision` every 5 s while visible and calls
   `router.refresh()` when it changes, so all reads stay in Server Components.

@@ -3,7 +3,11 @@
     "name": "Pari",
     "tagline": "Split shared expenses between families and friends, and settle up in one tap."
   },
-  "language": { "label": "Language", "it": "Italiano", "en": "English" },
+  "language": {
+    "label": "Language",
+    "it": "Italiano",
+    "en": "English"
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",
@@ -45,7 +49,8 @@
     "addTitle": "Add family",
     "editTitle": "Edit family",
     "you": "you",
-    "removeConfirm": "Remove the family “{name}”?"
+    "removeConfirm": "Remove the family “{name}”?",
+    "removeSelfConfirm": "You are about to remove your own family “{name}”. Continue?"
   },
   "event": {
     "tabs": {
@@ -69,7 +74,9 @@
     "balancesComingSoon": "Balances will appear here.",
     "notFoundTitle": "Event not found",
     "notFoundBody": "The link is invalid or the event was deleted.",
-    "backHome": "Back to home"
+    "backHome": "Back to home",
+    "tabsLabel": "Event sections",
+    "copyFailed": "Copy failed: long-press the link to copy it"
   },
   "activity": {
     "empty": "No activity yet.",
@@ -84,6 +91,16 @@
       "expense": "the expense",
       "payment": "the payment",
       "attachment": "the attachment"
+    },
+    "fields": {
+      "name": "name",
+      "date": "date",
+      "weight": "people",
+      "satispay": "Satispay",
+      "title": "title",
+      "totalCents": "total",
+      "splitMode": "split",
+      "amountCents": "amount"
     }
   },
   "errors": {

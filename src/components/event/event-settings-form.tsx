@@ -9,7 +9,13 @@ import { TextField } from "@/components/ui/text-field";
 import { useErrorMessage } from "@/components/ui/use-error-message";
 import { useEvent } from "./event-context";
 
+/** Re-mounts on every revision so a remote rename is reflected in the form. */
 export function EventSettingsForm() {
+  const { event } = useEvent();
+  return <EventSettingsFormInner key={event.revision} />;
+}
+
+function EventSettingsFormInner() {
   const t = useTranslations("home");
   const tc = useTranslations("common");
   const errorMessage = useErrorMessage();

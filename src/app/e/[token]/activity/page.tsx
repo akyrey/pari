@@ -43,7 +43,8 @@ export default async function ActivityPage({ params }: { params: Promise<{ token
                     const [before, after] = Array.isArray(change) ? change : [undefined, change];
                     return (
                       <li key={field}>
-                        {field}: {formatDiffValue(field, before, locale as Locale)} →{" "}
+                        {t.has(`fields.${field}`) ? t(`fields.${field}`) : field}:{" "}
+                        {formatDiffValue(field, before, locale as Locale)} →{" "}
                         {formatDiffValue(field, after, locale as Locale)}
                       </li>
                     );

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isoDateSchema } from "@/lib/validation/date";
+import { labelSchema } from "@/lib/validation/text";
 import { parseSatispayLink } from "@/lib/payments/satispay";
 
 export const MAX_EVENT_NAME = 80;
@@ -10,7 +11,7 @@ const WEIGHT_STEP = 0.5;
 const isoDate = isoDateSchema;
 
 export const eventInputSchema = z.object({
-  name: z.string().trim().min(1, "required").max(MAX_EVENT_NAME, "too_long"),
+  name: labelSchema(MAX_EVENT_NAME),
   date: isoDate,
 });
 
@@ -26,7 +27,7 @@ const weight = z
 
 export const familyInputSchema = z
   .object({
-    name: z.string().trim().min(1, "required").max(MAX_FAMILY_NAME, "too_long"),
+    name: labelSchema(MAX_FAMILY_NAME),
     weight: weight.default(1),
     satispayLink: z.string().trim().max(500).optional(),
   })

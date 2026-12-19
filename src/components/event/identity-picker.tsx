@@ -12,6 +12,7 @@ import {
 } from "@/components/families/family-fields";
 import { familyFieldErrors, toFamilyInput } from "@/components/families/family-input";
 import { Button } from "@/components/ui/button";
+import { PlusIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
 import { useErrorMessage } from "@/components/ui/use-error-message";
 import { getProfile } from "@/lib/local/storage";
@@ -36,9 +37,20 @@ export function IdentityPicker({ open, dismissible, onClose }: IdentityPickerPro
   const [formError, setFormError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
+  const reset = () => {
+    setCreating(false);
+    setFieldErrors(undefined);
+    setFormError(undefined);
+  };
+
+  const close = () => {
+    reset();
+    onClose();
+  };
+
   const choose = (participantId: string) => {
     setMe(participantId);
-    onClose();
+    close();
   };
 
   const create = (event: React.FormEvent) => {
@@ -50,8 +62,9 @@ export function IdentityPicker({ open, dismissible, onClose }: IdentityPickerPro
         setFormError(errorMessage(result.error));
         return;
       }
-      choose(result.data.id);
-      setCreating(false);
+      // Pending until the refreshed participant list includes the new family.
+      setMe(result.data.id, { pending: true });
+      close();
       router.refresh();
     });
   };
@@ -60,7 +73,7 @@ export function IdentityPicker({ open, dismissible, onClose }: IdentityPickerPro
     <Sheet
       open={open}
       title={t("whoAreYou")}
-      onClose={onClose}
+      onClose={close}
       dismissible={dismissible}
       closeLabel={tc("close")}
     >
@@ -72,9 +85,15 @@ export function IdentityPicker({ open, dismissible, onClose }: IdentityPickerPro
               <Button
                 variant="secondary"
                 block
-                className="justify-start"
+                className="justify-start text-lg"
                 onClick={() => choose(p.id)}
               >
+                <span
+                  aria-hidden="true"
+                  className="flex size-8 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700"
+                >
+                  {p.name.slice(0, 1).toUpperCase()}
+                </span>
                 {p.name}
               </Button>
             </li>
@@ -89,7 +108,8 @@ export function IdentityPicker({ open, dismissible, onClose }: IdentityPickerPro
                   setCreating(true);
                 }}
               >
-                + {t("imNew")}
+                <PlusIcon size={22} />
+                {t("imNew")}
               </Button>
             </li>
           )}
@@ -108,7 +128,7 @@ export function IdentityPicker({ open, dismissible, onClose }: IdentityPickerPro
             </p>
           )}
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setCreating(false)}>
+            <Button variant="secondary" onClick={reset}>
               {tc("cancel")}
             </Button>
             <Button type="submit" block disabled={pending}>

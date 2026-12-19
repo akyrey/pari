@@ -34,7 +34,10 @@ interface EventContextValue {
   /** The visitor's family, or null if not chosen yet (or removed). */
   readonly me: EventParticipant | null;
   readonly identityLoaded: boolean;
-  readonly setMe: (participantId: string | null) => void;
+  /** True when the visitor must pick a family (none chosen, or theirs was removed). */
+  readonly needsIdentity: boolean;
+  /** `pending`: the family was just created and is not in `participants` until the refresh lands. */
+  readonly setMe: (participantId: string | null, options?: { pending?: boolean }) => void;
   readonly readOnly: boolean;
 }
 
@@ -50,6 +53,7 @@ interface EventProviderProps {
 export function EventProvider({ token, event, participants, children }: EventProviderProps) {
   const [meId, setMeId] = useState<string | null>(null);
   const [identityLoaded, setIdentityLoaded] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
 
   useEffect(() => {
     // localStorage is only readable after hydration.
@@ -63,25 +67,29 @@ export function EventProvider({ token, event, participants, children }: EventPro
   }, [token, event.name, event.date]);
 
   const setMe = useCallback(
-    (participantId: string | null) => {
+    (participantId: string | null, options: { pending?: boolean } = {}) => {
       setIdentity(event.id, participantId);
       setMeId(participantId);
+      setPendingId(options.pending ? participantId : null);
     },
     [event.id],
   );
 
-  const value = useMemo<EventContextValue>(
-    () => ({
+  const value = useMemo<EventContextValue>(() => {
+    const me = participants.find((p) => p.id === meId) ?? null;
+    const readOnly = event.status !== "open";
+    const waitingForNewFamily = pendingId !== null && pendingId === meId;
+    return {
       token,
       event,
       participants,
-      me: participants.find((p) => p.id === meId) ?? null,
+      me,
       identityLoaded,
+      needsIdentity: identityLoaded && !me && !waitingForNewFamily && !readOnly,
       setMe,
-      readOnly: event.status !== "open",
-    }),
-    [token, event, participants, meId, identityLoaded, setMe],
-  );
+      readOnly,
+    };
+  }, [token, event, participants, meId, pendingId, identityLoaded, setMe]);
 
   return <EventContext.Provider value={value}>{children}</EventContext.Provider>;
 }

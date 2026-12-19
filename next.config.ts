@@ -37,9 +37,11 @@ const nextConfig: NextConfig = {
       { key: "Cache-Control", value: "private, no-store" },
     ];
     return [
+      { source: "/:path*", headers: common },
+      // Everything except event URLs; those get no-referrer only (no conflicting duplicates).
       {
-        source: "/:path*",
-        headers: [...common, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }],
+        source: "/((?!e/|api/e/).*)",
+        headers: [{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }],
       },
       { source: "/e/:token*", headers: secret },
       { source: "/api/e/:token*", headers: secret },

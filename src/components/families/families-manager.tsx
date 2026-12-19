@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { addFamilyAction, removeFamilyAction, updateFamilyAction } from "@/app/actions/events";
 import { useEvent, type EventParticipant } from "@/components/event/event-context";
 import { Button } from "@/components/ui/button";
+import { PencilIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
 import { useErrorMessage } from "@/components/ui/use-error-message";
 import { EMPTY_FAMILY, FamilyFields, type FamilyDraft } from "./family-fields";
@@ -20,7 +21,8 @@ export function FamiliesManager() {
   const tc = useTranslations("common");
   const errorMessage = useErrorMessage();
   const router = useRouter();
-  const { token, participants, me, readOnly } = useEvent();
+  const { token, participants, me, setMe, readOnly } = useEvent();
+  const [sheetTitle, setSheetTitle] = useState("");
   const [editing, setEditing] = useState<Editing>(null);
   const [draft, setDraft] = useState<FamilyDraft>(EMPTY_FAMILY);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>();
@@ -30,6 +32,7 @@ export function FamiliesManager() {
 
   const open = (next: Editing) => {
     setEditing(next);
+    setSheetTitle(next?.mode === "edit" ? t("editTitle") : t("addTitle"));
     setFieldErrors(undefined);
     setFormError(undefined);
     setDraft(
@@ -65,11 +68,15 @@ export function FamiliesManager() {
   };
 
   const remove = (participant: EventParticipant) => {
-    if (!window.confirm(t("removeConfirm", { name: participant.name }))) return;
+    const isMe = participant.id === me?.id;
+    const question = t(isMe ? "removeSelfConfirm" : "removeConfirm", { name: participant.name });
+    if (!window.confirm(question)) return;
     startTransition(async () => {
       const result = await removeFamilyAction(token, me?.id ?? null, participant.id);
       setListError(result.ok ? undefined : errorMessage(result.error));
-      if (result.ok) router.refresh();
+      if (!result.ok) return;
+      if (isMe) setMe(null);
+      router.refresh();
     });
   };
 
@@ -105,7 +112,8 @@ export function FamiliesManager() {
                   className="min-h-11 px-3 text-sm"
                   onClick={() => open({ mode: "edit", participant: p })}
                 >
-                  {tc("edit")}
+                  <PencilIcon size={22} />
+                  <span className="sr-only">{tc("edit")}</span>
                 </Button>
                 <Button
                   variant="ghost"
@@ -113,7 +121,7 @@ export function FamiliesManager() {
                   onClick={() => remove(p)}
                   aria-label={`${tc("remove")} ${p.name}`}
                 >
-                  ×
+                  <TrashIcon size={22} />
                 </Button>
               </div>
             )}
@@ -127,13 +135,14 @@ export function FamiliesManager() {
       )}
       {!readOnly && (
         <Button variant="secondary" block onClick={() => open({ mode: "add" })}>
-          + {t("addTitle")}
+          <PlusIcon size={22} />
+          {t("addTitle")}
         </Button>
       )}
 
       <Sheet
         open={editing !== null}
-        title={editing?.mode === "edit" ? t("editTitle") : t("addTitle")}
+        title={sheetTitle}
         onClose={() => setEditing(null)}
         closeLabel={tc("close")}
       >

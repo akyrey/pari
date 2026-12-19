@@ -5,7 +5,11 @@ import { useEffect, useRef } from "react";
 
 const POLL_INTERVAL_MS = 5_000;
 
-/** Polls the event revision while the tab is visible and refreshes server data on change. */
+/**
+ * Polls the event revision while the tab is visible and refreshes server data when it differs
+ * from the rendered one. `known` only advances when new props arrive, so a failed refresh is
+ * retried on the next tick.
+ */
 export function RevisionPoller({
   token,
   revision,
@@ -21,27 +25,33 @@ export function RevisionPoller({
   }, [revision]);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    let inFlight = false;
+
     const check = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (inFlight || document.visibilityState !== "visible") return;
+      inFlight = true;
       try {
-        const response = await fetch(`/api/e/${token}/revision`, { cache: "no-store" });
+        const response = await fetch(`/api/e/${token}/revision`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!response.ok) return;
         const body = (await response.json()) as { revision?: unknown };
-        if (!cancelled && typeof body.revision === "number" && body.revision !== known.current) {
-          known.current = body.revision;
-          router.refresh();
-        }
+        if (typeof body.revision === "number" && body.revision !== known.current) router.refresh();
       } catch {
-        // Offline or transient failure: the next tick retries.
+        // Offline, aborted or transient: the next tick retries.
+      } finally {
+        inFlight = false;
       }
     };
+
     const interval = window.setInterval(check, POLL_INTERVAL_MS);
     const onVisible = () => void check();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
     return () => {
-      cancelled = true;
+      controller.abort();
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
