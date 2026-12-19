@@ -8,7 +8,13 @@ import { useEvent } from "@/components/event/event-context";
 import { Button } from "@/components/ui/button";
 import { useErrorMessage } from "@/components/ui/use-error-message";
 
-export function RestoreExpenseButton({ expenseId }: { readonly expenseId: string }) {
+export function RestoreExpenseButton({
+  expenseId,
+  title,
+}: {
+  readonly expenseId: string;
+  readonly title: string;
+}) {
   const t = useTranslations("expenses");
   const errorMessage = useErrorMessage();
   const router = useRouter();
@@ -22,6 +28,7 @@ export function RestoreExpenseButton({ expenseId }: { readonly expenseId: string
         variant="secondary"
         className="min-h-11 px-3 text-sm"
         disabled={pending}
+        aria-label={title ? t("restoreNamed", { title }) : undefined}
         onClick={() =>
           startTransition(async () => {
             const result = await restoreExpenseAction(token, me?.id ?? null, expenseId).catch(

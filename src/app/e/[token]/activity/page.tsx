@@ -7,6 +7,7 @@ import { loadEventPage } from "@/server/events/context";
 import { listActivity } from "@/server/events/repository";
 import { listDeletedExpenseIds } from "@/server/expenses/repository";
 import { RestoreExpenseButton } from "@/components/expenses/restore-button";
+import { restorableEntryIds } from "@/lib/activity/restorable";
 
 export default async function ActivityPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -20,6 +21,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ token
     getLocale(),
   ]);
   const names = new Map(participants.map((p) => [p.id, p.name]));
+  const restorable = restorableEntryIds(entries, deletedExpenses);
 
   if (entries.length === 0) return <p className="text-ink-muted">{t("empty")}</p>;
 
@@ -55,11 +57,9 @@ export default async function ActivityPage({ params }: { params: Promise<{ token
                   })}
                 </ul>
               )}
-              {entry.action === "delete" &&
-                entry.entityType === "expense" &&
-                deletedExpenses.has(entry.entityId) && (
-                  <RestoreExpenseButton expenseId={entry.entityId} />
-                )}
+              {restorable.has(entry.id) && (
+                <RestoreExpenseButton expenseId={entry.entityId} title={label ?? ""} />
+              )}
               <time dateTime={entry.createdAt.toISOString()} className="text-xs text-ink-muted">
                 {format.relativeTime(entry.createdAt)}
               </time>

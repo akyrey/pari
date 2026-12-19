@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Chips } from "@/components/ui/chips";
@@ -40,9 +41,21 @@ export function ItemizedSection({
   const errorId = (rowKey: string, field: string, errorKey: string) =>
     errorFor(errorKey) ? `${rowKey}-${field}-error` : undefined;
 
+  // Newly added rows take focus once they mount; removing a row returns focus to "Add item".
+  const focusKey = useRef<string | null>(null);
+  const addItemButton = useRef<HTMLButtonElement>(null);
+  const focusWhenNew = (key: string) => (element: HTMLInputElement | null) => {
+    if (element && focusKey.current === key) {
+      focusKey.current = null;
+      element.focus();
+    }
+  };
+
   const addItem = () => {
     const last = draft.items.at(-1);
-    update({ items: [...draft.items, newItem(last?.assignees ?? (meId ? [meId] : []))] });
+    const item = newItem(last?.assignees ?? (meId ? [meId] : []));
+    focusKey.current = item.key;
+    update({ items: [...draft.items, item] });
   };
 
   return (
@@ -60,8 +73,9 @@ export function ItemizedSection({
             >
               <div className="flex items-start gap-2">
                 <label className="flex flex-1 flex-col gap-1">
-                  <span className="sr-only">{t("itemLabel")}</span>
+                  <span className="sr-only">{t("itemN", { n: index + 1 })}</span>
                   <input
+                    ref={focusWhenNew(item.key)}
                     value={item.label}
                     placeholder={t("itemLabelPlaceholder")}
                     maxLength={60}
@@ -74,8 +88,11 @@ export function ItemizedSection({
                 {draft.items.length > 1 && (
                   <button
                     type="button"
-                    aria-label={`${t("removeItem")} ${item.label}`}
-                    onClick={() => update({ items: draft.items.filter((i) => i.key !== item.key) })}
+                    aria-label={`${t("removeItem")} ${item.label || index + 1}`}
+                    onClick={() => {
+                      update({ items: draft.items.filter((i) => i.key !== item.key) });
+                      addItemButton.current?.focus();
+                    }}
                     className="flex min-h-12 min-w-11 items-center justify-center rounded-full text-ink-muted hover:text-owes"
                   >
                     <CloseIcon size={22} />
@@ -135,7 +152,7 @@ export function ItemizedSection({
           );
         })}
       </ol>
-      <Button variant="secondary" onClick={addItem}>
+      <Button ref={addItemButton} variant="secondary" onClick={addItem}>
         <PlusIcon size={22} />
         {t("addItem")}
       </Button>
@@ -149,25 +166,44 @@ export function ItemizedSection({
           <div className="flex items-start gap-2">
             <input
               value={extra.label}
-              aria-label={t("extraLabel")}
+              aria-label={t("extraN", { n: index + 1 })}
               maxLength={40}
               aria-invalid={errorFor(`extra.${index}.label`) ? true : undefined}
               aria-describedby={errorId(extra.key, "label", `extra.${index}.label`)}
               onChange={(e) => setExtra(extra.key, { label: e.target.value })}
               className="min-h-12 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface px-3 font-medium aria-[invalid=true]:border-owes"
             />
+            <button
+              type="button"
+              aria-label={t("toggleSign")}
+              aria-pressed={extra.amount.trim().startsWith("-")}
+              onClick={() =>
+                setExtra(extra.key, {
+                  amount: extra.amount.trim().startsWith("-")
+                    ? extra.amount.trim().slice(1)
+                    : `-${extra.amount.trim()}`,
+                })
+              }
+              className="flex min-h-12 min-w-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface text-lg font-bold text-ink-muted aria-pressed:text-owes"
+            >
+              {extra.amount.trim().startsWith("-") ? "−" : "+"}
+            </button>
             <AmountInput
-              label={t("extraAmount")}
+              ref={focusWhenNew(extra.key)}
+              label={`${t("extraAmount")} ${extra.label || index + 1}`}
               hideLabel
-              className="w-36"
+              className="w-32"
               value={extra.amount}
               error={errorFor(`extra.${index}.amount`)}
               onChange={(amount) => setExtra(extra.key, { amount })}
             />
             <button
               type="button"
-              aria-label={`${t("removeItem")} ${extra.label}`}
-              onClick={() => update({ extras: draft.extras.filter((x) => x.key !== extra.key) })}
+              aria-label={`${t("removeItem")} ${extra.label || index + 1}`}
+              onClick={() => {
+                update({ extras: draft.extras.filter((x) => x.key !== extra.key) });
+                addItemButton.current?.focus();
+              }}
               className="flex min-h-12 min-w-11 items-center justify-center rounded-full text-ink-muted hover:text-owes"
             >
               <CloseIcon size={22} />
@@ -175,7 +211,7 @@ export function ItemizedSection({
           </div>
           <FieldError id={`${extra.key}-label-error`} message={errorFor(`extra.${index}.label`)} />
           <Segmented<ExtraDistribution>
-            label={extra.label}
+            label={`${t("distributionLabel")} ${extra.label || index + 1}`}
             value={extra.distribution}
             options={[
               { value: "proportional", label: t("distribution.proportional") },
@@ -193,6 +229,7 @@ export function ItemizedSection({
             className="min-h-11 rounded-full border border-dashed border-line px-3 text-sm"
             onClick={() => {
               const extra = newExtra(t(`extraPresets.${preset.key}`), preset.distribution);
+              focusKey.current = extra.key;
               update({
                 extras: [
                   ...draft.extras,

@@ -33,7 +33,14 @@
     "forget": "Remove from list",
     "profileTitle": "My profile",
     "profileHint": "Stored on this device only: pre-fills new events.",
-    "profileSaved": "Profile saved"
+    "profileSaved": "Profile saved",
+    "step1": "Create the event",
+    "step2": "Share the link",
+    "step3": "Settle with Satispay",
+    "stepsLabel": "How it works",
+    "asFamily": "As {name} · {weight} people",
+    "editFamily": "Edit",
+    "satispayOn": "Satispay ✓"
   },
   "family": {
     "name": "Family name",
@@ -207,7 +214,13 @@
     "you": "you",
     "back": "Back",
     "readOnlyNote": "This event is closed: reopen it to make changes.",
-    "basisLabel": "How to split"
+    "basisLabel": "How to split",
+    "restoreNamed": "Restore “{title}”",
+    "itemN": "Item {n}",
+    "extraN": "Extra {n}",
+    "toggleSign": "Make negative (discount)",
+    "distributionLabel": "Split",
+    "discardChanges": "Leave without saving? Your changes will be lost."
   },
   "settlement": {
     "balancesTitle": "Balances",
@@ -256,6 +269,8 @@
     "announceUnpaid": "Payment removed: the plan is updated.",
     "announceReopened": "Event reopened: you can edit it again.",
     "announceSettled": "All settled: every balance is zero.",
-    "reopenHint": "Reopen to change expenses or payments."
+    "reopenHint": "Reopen to change expenses or payments.",
+    "yourTurnToPay": "Your turn to pay",
+    "youReceive": "You get paid"
   }
 }

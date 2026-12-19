@@ -109,7 +109,7 @@ export function FamiliesManager() {
               <div className="flex gap-1">
                 <Button
                   variant="ghost"
-                  className="min-h-11 px-3 text-sm"
+                  className="size-11 min-h-11 rounded-full p-0 text-ink-muted hover:text-ink"
                   onClick={() => open({ mode: "edit", participant: p })}
                 >
                   <PencilIcon size={22} />
@@ -117,7 +117,7 @@ export function FamiliesManager() {
                 </Button>
                 <Button
                   variant="ghost"
-                  className="min-h-11 px-3 text-sm text-owes"
+                  className="size-11 min-h-11 rounded-full p-0 text-ink-muted hover:bg-owes/10 hover:text-owes"
                   onClick={() => remove(p)}
                   aria-label={`${tc("remove")} ${p.name}`}
                 >

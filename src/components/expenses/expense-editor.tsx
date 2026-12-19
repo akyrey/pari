@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   createExpenseAction,
@@ -17,10 +17,13 @@ import { ChevronLeftIcon, TrashIcon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/segmented";
 import { TextField } from "@/components/ui/text-field";
 import { useErrorMessage } from "@/components/ui/use-error-message";
+import type { Locale } from "@/i18n/locale";
+import { formatCents } from "@/lib/format/money-format";
 import type { Expense, SplitMode } from "@/lib/money/types";
 import {
   buildInput,
   draftFromRecord,
+  draftTotalCents,
   emptyDraft,
   mapServerErrors,
   previewShares,
@@ -43,6 +46,7 @@ interface ExpenseEditorProps {
 
 export function ExpenseEditor({ record }: ExpenseEditorProps) {
   const t = useTranslations("expenses");
+  const locale = useLocale() as Locale;
   const errorMessage = useErrorMessage();
   const router = useRouter();
   const { token, event, participants, me, readOnly } = useEvent();
@@ -64,11 +68,31 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
     conflictRef.current?.focus();
   }, [conflictVersion]);
 
-  const update = (patch: Partial<ExpenseDraft>) =>
+  const [dirty, setDirty] = useState(false);
+  const update = (patch: Partial<ExpenseDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
+    setDirty(true);
+  };
+
+  // Warn before a reload or tab close would throw away typed changes.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const errorFor = (key: string) => errorMessage(errors[key]);
   const preview = useMemo(() => previewShares(draft, participants), [draft, participants]);
   const back = `/e/${token}`;
+  const liveTotal = draftTotalCents(draft);
+  const saveLabel = (
+    <>
+      <span>{t("save")}</span>
+      {liveTotal !== null && liveTotal > 0 && (
+        <span className="tabular-nums opacity-90">· {formatCents(liveTotal, locale)}</span>
+      )}
+    </>
+  );
 
   const save = (expectedVersion = baseVersion) => {
     const built = buildInput(draft);
@@ -90,6 +114,7 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
         return;
       }
       if (result.ok) {
+        setDirty(false);
         router.push(back);
         router.refresh();
         return;
@@ -124,6 +149,7 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
     if (!record || !latestArrived) return;
     setDraft(draftFromRecord(record.expense, record.date, participants));
     setBaseVersion(record.version);
+    setDirty(false);
     setConflictVersion(null);
     setFormError(undefined);
   };
@@ -141,6 +167,9 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
         <Link
           href={back}
           aria-label={t("back")}
+          onClick={(event) => {
+            if (dirty && !window.confirm(t("discardChanges"))) event.preventDefault();
+          }}
           className="flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-brand-50"
         >
           <ChevronLeftIcon size={26} />
@@ -271,15 +300,17 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
         </p>
       )}
 
-      <div className="sticky bottom-20 z-10 flex gap-2 pt-2">
-        {record && !readOnly && (
-          <Button variant="danger" onClick={remove} disabled={pending} aria-label={t("delete")}>
-            <TrashIcon size={22} />
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <div className="mx-auto flex max-w-md items-center gap-2 px-4">
+          {record && !readOnly && (
+            <Button variant="danger" onClick={remove} disabled={pending} aria-label={t("delete")}>
+              <TrashIcon size={22} />
+            </Button>
+          )}
+          <Button type="submit" block disabled={pending || readOnly}>
+            {saveLabel}
           </Button>
-        )}
-        <Button type="submit" block disabled={pending || readOnly} className="shadow-lg">
-          {t("save")}
-        </Button>
+        </div>
       </div>
     </form>
   );

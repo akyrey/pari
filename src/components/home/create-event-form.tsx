@@ -35,6 +35,9 @@ function CreateEventFormInner() {
   const [date, setDate] = useState(today);
   const [family, setFamily] = useState<FamilyDraft>(() => profileToDraft(getProfile()));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>();
+  const [editingFamily, setEditingFamily] = useState(() => getProfile() === null);
+  const hasFamilyErrors = Object.keys(fieldErrors ?? {}).some((key) => key.startsWith("family."));
+  const showFamilyFields = editingFamily || hasFamilyErrors || !family.name.trim();
   const [formError, setFormError] = useState<string>();
 
   const submit = (event: React.FormEvent) => {
@@ -77,15 +80,41 @@ function CreateEventFormInner() {
         error={fieldErrors?.date ? translate(fieldErrors.date) : undefined}
         onChange={(e) => setDate(e.target.value)}
       />
-      <fieldset className="flex flex-col gap-3 rounded-[var(--radius-control)] border border-line p-3">
-        <legend className="px-1 text-sm font-semibold text-ink-muted">{t("yourFamily")}</legend>
-        <FamilyFields
-          idPrefix="create-family"
-          value={family}
-          onChange={setFamily}
-          errors={familyFieldErrors(fieldErrors, translate, "family.")}
-        />
-      </fieldset>
+      {showFamilyFields ? (
+        <fieldset className="flex flex-col gap-3 rounded-[var(--radius-control)] border border-line p-3">
+          <legend className="px-1 text-sm font-semibold text-ink-muted">{t("yourFamily")}</legend>
+          <FamilyFields
+            idPrefix="create-family"
+            value={family}
+            onChange={setFamily}
+            errors={familyFieldErrors(fieldErrors, translate, "family.")}
+          />
+        </fieldset>
+      ) : (
+        <div className="flex items-center gap-3 rounded-[var(--radius-control)] bg-brand-50 px-3 py-2">
+          <span
+            aria-hidden="true"
+            className="flex size-9 items-center justify-center rounded-full bg-brand-600 font-bold text-on-brand"
+          >
+            {family.name.trim().charAt(0).toUpperCase()}
+          </span>
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="block truncate font-semibold">
+              {t("asFamily", { name: family.name.trim(), weight: family.weight })}
+            </span>
+            {family.satispayLink.trim() && (
+              <span className="text-ink-muted">{t("satispayOn")}</span>
+            )}
+          </p>
+          <Button
+            variant="ghost"
+            className="min-h-11 text-sm"
+            onClick={() => setEditingFamily(true)}
+          >
+            {t("editFamily")}
+          </Button>
+        </div>
+      )}
       {formError && (
         <p role="alert" className="text-sm font-medium text-owes">
           {formError}

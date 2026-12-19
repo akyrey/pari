@@ -23,6 +23,8 @@ export function TabNav({ token }: { readonly token: string }) {
   const t = useTranslations("event");
   const pathname = usePathname();
   const base = `/e/${token}`;
+  // The expense editor owns the bottom edge (its Save bar); Back returns to the list.
+  if (pathname.startsWith(`${base}/expense`)) return null;
 
   return (
     <nav

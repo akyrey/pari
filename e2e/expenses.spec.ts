@@ -77,3 +77,26 @@ test("shows validation errors instead of saving", async ({ page }) => {
   await expect(page.getByText("Importo non valido")).toBeVisible();
   await expect(page.getByText("Campo obbligatorio")).toBeVisible();
 });
+
+test("receipt rows: focus follows added rows and discounts can be made negative", async ({
+  page,
+}) => {
+  await createEvent(page, "Scontrino", "Rossi");
+  await page.getByRole("link", { name: "Nuova spesa" }).click();
+  // The editor owns the bottom edge: no tab bar under the Save button.
+  await expect(page.getByRole("navigation", { name: "Sezioni dell'evento" })).toHaveCount(0);
+  await page.getByRole("radio", { name: "Scontrino" }).click();
+  await page.getByRole("button", { name: "Aggiungi voce" }).click();
+  await expect(page.getByRole("textbox", { name: "Voce 2" })).toBeFocused();
+  await page.getByRole("button", { name: /Rimuovi.* 2/ }).click();
+  await expect(page.getByRole("button", { name: "Aggiungi voce" })).toBeFocused();
+
+  await page.getByRole("textbox", { name: "Voce 1" }).fill("Pizza");
+  await page.getByLabel("Prezzo").fill("20");
+  await page.getByRole("button", { name: "Servizio" }).click();
+  await page.keyboard.type("2");
+  const sign = page.getByRole("button", { name: "Rendi negativo (sconto)" });
+  await sign.click();
+  await expect(sign).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Totale scontrino").locator("..")).toContainText("18,00");
+});

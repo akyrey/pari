@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { cx } from "./cx";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
@@ -10,7 +10,7 @@ const VARIANT_CLASSES: Record<Variant, string> = {
   ghost: "text-brand-700 hover:bg-brand-50 disabled:opacity-50",
 };
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends ComponentProps<"button"> {
   readonly variant?: Variant;
   readonly block?: boolean;
 }

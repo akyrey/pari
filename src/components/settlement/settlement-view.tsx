@@ -56,7 +56,10 @@ export function SettlementView({ data }: { readonly data: SettlementData }) {
   const planHeading = useRef<HTMLHeadingElement>(null);
   const pending = pendingState?.data === data ? pendingState.target : null;
   const meId = me?.id ?? null;
-  const transfers = toTransferViews(data.plan, participants, meId, event, locale);
+  // The visitor's own transfers first, then everyone else's (stable within each group).
+  const transfers = toTransferViews(data.plan, participants, meId, event, locale).toSorted(
+    (a, b) => Number(a.role === "other") - Number(b.role === "other"),
+  );
 
   const run = <T,>(
     target: Target,
@@ -162,6 +165,9 @@ export function SettlementView({ data }: { readonly data: SettlementData }) {
             {t("planTitle")}
           </h2>
           <p className="text-sm text-ink-muted">{t("planHint")}</p>
+          {transfers.length > 0 && !readOnly && (
+            <p className="text-sm text-ink-muted">{t("paidHelp")}</p>
+          )}
         </div>
         {transfers.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-line p-4 text-center text-ink-muted">

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { SettingsIcon, ShareIcon } from "@/components/ui/icons";
+import { BrandMark } from "@/components/ui/brand-mark";
+import { ChevronDownIcon, SettingsIcon, ShareIcon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
 import { useIsClient } from "@/components/ui/use-is-client";
 import { formatLongDate } from "@/lib/format/money-format";
@@ -48,43 +49,51 @@ export function EventHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-canvas/95 backdrop-blur">
-      <div className="mx-auto flex max-w-md items-start gap-2 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+    <header className="sticky top-0 z-10 border-b border-line bg-canvas/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-md items-center gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <Link
           href="/"
           aria-label={t("backHome")}
-          className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-xl font-black text-brand-600 hover:bg-brand-50"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-brand-50"
         >
-          P
+          <BrandMark size={30} />
         </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-bold leading-tight">{event.name}</h1>
-          <p className="text-sm text-ink-muted">
+        <div className="min-w-0 flex-1 px-1">
+          <h1 className="truncate text-lg font-bold leading-snug tracking-tight">{event.name}</h1>
+          <p className="truncate text-xs text-ink-muted">
             {formatLongDate(event.date, locale)}
-            {readOnly && <span className="ml-2 font-medium text-warn">· {t("readonly")}</span>}
+            {readOnly && <span className="font-semibold text-warn"> · {t("readonly")}</span>}
           </p>
-          {me && (
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              className="-ml-1 mt-0.5 min-h-11 rounded-lg px-1 text-left text-sm text-brand-700 hover:bg-brand-50"
-            >
-              {t("youAre")} <strong>{me.name}</strong> · {t("changeIdentity")}
-            </button>
-          )}
         </div>
         <Link
           href={`/e/${token}/settings`}
           aria-label={t("settings")}
-          className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-ink"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-brand-50 hover:text-ink"
         >
           <SettingsIcon size={24} />
         </Link>
-        <Button variant="secondary" className="min-h-11 gap-1.5 px-3 text-sm" onClick={share}>
-          <ShareIcon size={20} />
-          {t("share")}
-        </Button>
+        <button
+          type="button"
+          onClick={share}
+          aria-label={t("share")}
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-600 text-on-brand shadow-sm hover:bg-brand-700"
+        >
+          <ShareIcon size={22} />
+        </button>
       </div>
+      {me && (
+        <div className="mx-auto max-w-md px-4 pb-2">
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            aria-label={`${t("youAre")} ${me.name}. ${t("changeIdentity")}`}
+            className="inline-flex min-h-11 items-center gap-1 rounded-full bg-brand-50 py-1 pl-4 pr-3 text-sm text-brand-700 hover:bg-brand-100"
+          >
+            {t("youAre")} <strong className="max-w-40 truncate">{me.name}</strong>
+            <ChevronDownIcon size={16} />
+          </button>
+        </div>
+      )}
 
       <Sheet
         open={shareOpen}

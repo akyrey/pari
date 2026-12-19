@@ -1,12 +1,9 @@
 "use client";
 
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type ComponentProps } from "react";
 import { cx } from "./cx";
 
-interface AmountInputProps extends Omit<
-  InputHTMLAttributes<HTMLInputElement>,
-  "onChange" | "value"
-> {
+interface AmountInputProps extends Omit<ComponentProps<"input">, "onChange" | "value"> {
   readonly label: string;
   readonly value: string;
   readonly onChange: (value: string) => void;
@@ -24,10 +21,12 @@ export function AmountInput({
   hideLabel,
   large,
   className,
+  "aria-describedby": describedBy,
   ...rest
 }: AmountInputProps) {
   const id = useId();
   const errorId = error ? `${id}-error` : undefined;
+  const describedByIds = [describedBy, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div className={cx("flex flex-col gap-1", className)}>
       <label htmlFor={id} className={cx("text-sm font-medium", hideLabel && "sr-only")}>
@@ -46,19 +45,19 @@ export function AmountInput({
           €
         </span>
         <input
+          {...rest}
           id={id}
           inputMode="decimal"
           autoComplete="off"
           value={value}
           aria-invalid={error ? true : undefined}
-          aria-describedby={errorId}
+          aria-describedby={describedByIds}
           onChange={(e) => onChange(e.target.value)}
           placeholder="0,00"
           className={cx(
             "w-full min-w-0 bg-transparent px-2 text-right tabular-nums outline-none",
             large ? "min-h-16 text-3xl font-bold" : "min-h-12 text-base",
           )}
-          {...rest}
         />
       </div>
       {error && (

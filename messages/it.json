@@ -33,7 +33,14 @@
     "forget": "Rimuovi dall'elenco",
     "profileTitle": "Il mio profilo",
     "profileHint": "Salvato solo su questo dispositivo: precompila i nuovi eventi.",
-    "profileSaved": "Profilo salvato"
+    "profileSaved": "Profilo salvato",
+    "step1": "Crea l'evento",
+    "step2": "Condividi il link",
+    "step3": "Salda con Satispay",
+    "stepsLabel": "Come funziona",
+    "asFamily": "Come {name} · {weight} persone",
+    "editFamily": "Modifica",
+    "satispayOn": "Satispay ✓"
   },
   "family": {
     "name": "Nome della famiglia",
@@ -207,7 +214,13 @@
     "you": "tu",
     "back": "Indietro",
     "readOnlyNote": "Evento chiuso: riaprilo dalle impostazioni per modificare.",
-    "basisLabel": "Come dividere"
+    "basisLabel": "Come dividere",
+    "restoreNamed": "Ripristina «{title}»",
+    "itemN": "Voce {n}",
+    "extraN": "Extra {n}",
+    "toggleSign": "Rendi negativo (sconto)",
+    "distributionLabel": "Ripartizione",
+    "discardChanges": "Uscire senza salvare? Le modifiche andranno perse."
   },
   "settlement": {
     "balancesTitle": "Saldi",
@@ -256,6 +269,8 @@
     "announceUnpaid": "Pagamento annullato: il piano è aggiornato.",
     "announceReopened": "Evento riaperto: ora puoi modificarlo.",
     "announceSettled": "Conti chiusi: tutti i saldi sono a zero.",
-    "reopenHint": "Riapri per modificare spese o pagamenti."
+    "reopenHint": "Riapri per modificare spese o pagamenti.",
+    "yourTurnToPay": "Tocca a te",
+    "youReceive": "Devi ricevere"
   }
 }

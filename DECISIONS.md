@@ -122,3 +122,23 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   will be built together with the nonce CSP so its caching rules and the security headers are
   designed together. Icons are generated from `src/app/icon.svg` by `scripts/icons.ts`, which
   uses Playwright's Chromium and adds no image dependencies.
+
+## D15 — UI/UX pass (after M1)
+
+- **Header:** one compact row (brand mark → home, event name, settings and a prominent Share
+  icon button) plus an identity chip "Tu sei X ▾". It no longer wraps or truncates early.
+- **Editor:** the expense editor hides the tab bar and owns a fixed Save bar that shows the live
+  total ("Salva spesa · 60,00 €"), so the bar never covers content. Leaving with unsaved changes
+  asks for confirmation (Back link) or triggers the browser's warning (reload/close).
+- **Saldi:** your own transfers come first with a "Tocca a te / Devi ricevere" badge. The
+  Satispay button is shown only to the payer; other families' transfers are compact cards with
+  just "Copia messaggio" and "Pagato". The "Pagato" hint is shown once under the heading.
+- **Home:** a brand hero with the three-step promise. When a local profile exists, the create
+  form collapses the family into a one-line summary with "Modifica".
+- **Class merging:** `cx` now uses `tailwind-merge`, so size and colour overrides passed to
+  primitives take effect instead of losing to base classes by CSS order.
+- **D12 items done:** focus follows added and removed receipt rows; per-row accessible names;
+  always-mounted live regions for remaining amounts; Restore only on the newest delete of an
+  expense, with a named label; the new-expense editor restarts when the visitor switches
+  family; a sign toggle for discounts. Still open: keeping a draft when someone else deletes
+  the expense being edited (rare; revisit with real usage).

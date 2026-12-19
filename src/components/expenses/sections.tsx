@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { EventParticipant } from "@/components/event/event-context";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Chips } from "@/components/ui/chips";
+import { cx } from "@/components/ui/cx";
 import { Segmented } from "@/components/ui/segmented";
 import type { Locale } from "@/i18n/locale";
 import { formatCents, parseEuroInput } from "@/lib/format/money-format";
@@ -66,20 +67,19 @@ export function ExactSection({ draft, update, participants, errorFor }: SectionP
           />
         </div>
       ))}
-      {diff !== null && (
-        <p
-          role="status"
-          className={
-            diff === 0 ? "text-sm font-semibold text-owed" : "text-sm font-semibold text-warn"
-          }
-        >
-          {diff === 0
+      {/* Always mounted so screen readers announce changes to the remaining amount. */}
+      <p
+        aria-live="polite"
+        className={cx("min-h-5 text-sm font-semibold", diff === 0 ? "text-owed" : "text-warn")}
+      >
+        {diff === null
+          ? ""
+          : diff === 0
             ? t("balanced")
             : diff > 0
               ? t("remaining", { amount: formatCents(diff, locale) })
               : t("over", { amount: formatCents(-diff, locale) })}
-        </p>
-      )}
+      </p>
     </section>
   );
 }
@@ -153,15 +153,23 @@ function PayersBalance({
 }) {
   const t = useTranslations("expenses");
   const total = draftTotalCents(draft);
-  if (total === null) return null;
   const paid = sumCents(draft.payers.map((p) => parseEuroInput(p.amount) ?? 0));
-  const diff = total - paid;
-  if (diff === 0) return <p className="text-sm font-semibold text-owed">{t("balanced")}</p>;
+  const diff = total === null ? null : total - paid;
+  const text =
+    diff === null
+      ? ""
+      : diff === 0
+        ? t("balanced")
+        : diff > 0
+          ? t("remaining", { amount: formatCents(diff, locale) })
+          : t("over", { amount: formatCents(-diff, locale) });
+  // Always mounted so screen readers announce changes.
   return (
-    <p role="status" className="text-sm font-semibold text-warn">
-      {diff > 0
-        ? t("remaining", { amount: formatCents(diff, locale) })
-        : t("over", { amount: formatCents(-diff, locale) })}
+    <p
+      aria-live="polite"
+      className={cx("min-h-5 text-sm font-semibold", diff === 0 ? "text-owed" : "text-warn")}
+    >
+      {text}
     </p>
   );
 }
