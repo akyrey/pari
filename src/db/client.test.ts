@@ -13,4 +13,14 @@ describe("createDatabase", () => {
   it("rejects the postgres driver without a URL", async () => {
     await expect(createDatabase({ driver: "postgres" })).rejects.toThrow(/url/i);
   });
+
+  it("applies the SQL migrations", async () => {
+    const handle = await createDatabase({ driver: "pglite", dataDir: "memory://" });
+    await handle.migrate();
+    const result = await handle.db.execute(
+      sql`select count(*)::int as n from information_schema.tables where table_name in ('events', 'participants')`,
+    );
+    expect(JSON.stringify(result)).toContain('"n":2');
+    await handle.close();
+  });
 });

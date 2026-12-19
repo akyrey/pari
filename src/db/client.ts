@@ -2,6 +2,8 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
 
 export type Schema = typeof schema;
+
+const DEFAULT_MIGRATIONS = "./drizzle";
 export type Database = PgDatabase<PgQueryResultHKT, Schema>;
 
 export type DatabaseConfig =
@@ -9,7 +11,10 @@ export type DatabaseConfig =
   | { readonly driver: "postgres"; readonly url?: string };
 
 export interface DatabaseHandle {
+  readonly driver: DatabaseConfig["driver"];
   readonly db: Database;
+  /** Applies pending SQL migrations from ./drizzle. */
+  readonly migrate: (migrationsFolder?: string) => Promise<void>;
   readonly close: () => Promise<void>;
 }
 
@@ -24,8 +29,17 @@ export async function createDatabase(config: DatabaseConfig): Promise<DatabaseHa
       import("drizzle-orm/pglite"),
     ]);
     const client = new PGlite(config.dataDir);
-    const db = drizzle({ client, schema, casing: "snake_case" }) as unknown as Database;
-    return { db, close: () => client.close() };
+    const db = drizzle({ client, schema, casing: "snake_case" });
+    const migrate = async (migrationsFolder = DEFAULT_MIGRATIONS) => {
+      const { migrate: run } = await import("drizzle-orm/pglite/migrator");
+      await run(db, { migrationsFolder });
+    };
+    return {
+      driver: "pglite",
+      db: db as unknown as Database,
+      migrate,
+      close: () => client.close(),
+    };
   }
 
   if (!config.url) throw new Error("A database url is required for the postgres driver");
@@ -35,6 +49,10 @@ export async function createDatabase(config: DatabaseConfig): Promise<DatabaseHa
   ]);
   // prepare: false keeps us compatible with Supabase's transaction pooler.
   const client = postgres(config.url, { prepare: false, max: 5 });
-  const db = drizzle({ client, schema, casing: "snake_case" }) as unknown as Database;
-  return { db, close: () => client.end() };
+  const db = drizzle({ client, schema, casing: "snake_case" });
+  const migrate = async (migrationsFolder = DEFAULT_MIGRATIONS) => {
+    const { migrate: run } = await import("drizzle-orm/postgres-js/migrator");
+    await run(db, { migrationsFolder });
+  };
+  return { driver: "postgres", db: db as unknown as Database, migrate, close: () => client.end() };
 }
