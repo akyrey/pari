@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   createExpenseAction,
   deleteExpenseAction,
@@ -18,7 +18,14 @@ import { Segmented } from "@/components/ui/segmented";
 import { TextField } from "@/components/ui/text-field";
 import { useErrorMessage } from "@/components/ui/use-error-message";
 import type { Expense, SplitMode } from "@/lib/money/types";
-import { buildInput, draftFromRecord, emptyDraft, previewShares, type ExpenseDraft } from "./draft";
+import {
+  buildInput,
+  draftFromRecord,
+  emptyDraft,
+  mapServerErrors,
+  previewShares,
+  type ExpenseDraft,
+} from "./draft";
 import { ItemizedSection } from "./itemized-section";
 import { EqualSection, ExactSection, PayersSection } from "./sections";
 import { SharePreview } from "./share-preview";
@@ -49,6 +56,13 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
   const [formError, setFormError] = useState<string>();
   const [conflictVersion, setConflictVersion] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
+  const conflictRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (conflictVersion === null) return;
+    conflictRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    conflictRef.current?.focus();
+  }, [conflictVersion]);
 
   const update = (patch: Partial<ExpenseDraft>) =>
     setDraft((current) => ({ ...current, ...patch }));
@@ -66,9 +80,15 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
     setErrors({});
     startTransition(async () => {
       const actor = me?.id ?? null;
-      const result = record
-        ? await updateExpenseAction(token, actor, record.expense.id, expectedVersion, built.input)
-        : await createExpenseAction(token, actor, built.input);
+      const result = await (
+        record
+          ? updateExpenseAction(token, actor, record.expense.id, expectedVersion, built.input)
+          : createExpenseAction(token, actor, built.input)
+      ).catch(() => null);
+      if (!result) {
+        setFormError(errorMessage("network"));
+        return;
+      }
       if (result.ok) {
         router.push(back);
         router.refresh();
@@ -79,7 +99,7 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
         router.refresh();
         return;
       }
-      setErrors(result.fieldErrors ?? {});
+      setErrors(mapServerErrors(result.fieldErrors, draft));
       setFormError(errorMessage(result.error));
     });
   };
@@ -87,9 +107,11 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
   const remove = () => {
     if (!record) return;
     startTransition(async () => {
-      const result = await deleteExpenseAction(token, me?.id ?? null, record.expense.id);
-      if (!result.ok) {
-        setFormError(errorMessage(result.error));
+      const result = await deleteExpenseAction(token, me?.id ?? null, record.expense.id).catch(
+        () => null,
+      );
+      if (!result?.ok) {
+        setFormError(errorMessage(result?.error ?? "network"));
         return;
       }
       router.push(`${back}?deleted=${record.expense.id}`);
@@ -97,8 +119,9 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
     });
   };
 
+  const latestArrived = record !== undefined && record.version === conflictVersion;
   const showLatest = () => {
-    if (!record) return;
+    if (!record || !latestArrived) return;
     setDraft(draftFromRecord(record.expense, record.date, participants));
     setBaseVersion(record.version);
     setConflictVersion(null);
@@ -126,14 +149,20 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
       </div>
 
       {conflictVersion !== null && (
-        <Card role="alert" className="flex flex-col gap-3 border-warn">
+        <Card
+          ref={conflictRef}
+          tabIndex={-1}
+          role="alert"
+          className="flex flex-col gap-3 border-warn outline-none"
+        >
           <p className="font-semibold">{t("conflictTitle")}</p>
           <p className="text-sm text-ink-muted">{t("conflictBody")}</p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={showLatest}>
+            <Button variant="secondary" onClick={showLatest} disabled={pending || !latestArrived}>
               {t("showLatest")}
             </Button>
             <Button
+              disabled={pending}
               onClick={() => {
                 setBaseVersion(conflictVersion);
                 setConflictVersion(null);
@@ -146,80 +175,88 @@ export function ExpenseEditor({ record }: ExpenseEditorProps) {
         </Card>
       )}
 
-      <Card className="flex flex-col gap-4">
-        <TextField
-          label={t("title")}
-          placeholder={t("titlePlaceholder")}
-          value={draft.title}
-          maxLength={80}
-          error={errorFor("title")}
-          onChange={(e) => update({ title: e.target.value })}
-        />
-        <TextField
-          label={t("date")}
-          type="date"
-          value={draft.date}
-          error={errorFor("date")}
-          onChange={(e) => update({ date: e.target.value })}
-        />
-      </Card>
+      {readOnly && (
+        <p role="status" className="text-sm font-medium text-ink-muted">
+          {t("readOnlyNote")}
+        </p>
+      )}
 
-      <Card className="flex flex-col gap-4">
-        <Segmented<SplitMode>
-          label={t("mode")}
-          value={draft.splitMode}
-          options={[
-            { value: "equal", label: t("modes.equal") },
-            { value: "exact", label: t("modes.exact") },
-            { value: "itemized", label: t("modes.itemized") },
-          ]}
-          onChange={(splitMode) => update({ splitMode })}
-        />
-        {draft.splitMode !== "itemized" && (
-          <AmountInput
-            label={t("total")}
-            large
-            value={draft.total}
-            error={errorFor("total")}
-            onChange={(total) => update({ total })}
+      <fieldset disabled={readOnly || pending} className="flex min-w-0 flex-col gap-5">
+        <Card className="flex flex-col gap-4">
+          <TextField
+            label={t("title")}
+            placeholder={t("titlePlaceholder")}
+            value={draft.title}
+            maxLength={80}
+            error={errorFor("title")}
+            onChange={(e) => update({ title: e.target.value })}
           />
-        )}
-        {draft.splitMode === "equal" && (
-          <EqualSection
-            draft={draft}
-            update={update}
-            participants={participants}
-            errorFor={errorFor}
+          <TextField
+            label={t("date")}
+            type="date"
+            value={draft.date}
+            error={errorFor("date")}
+            onChange={(e) => update({ date: e.target.value })}
           />
-        )}
-        {draft.splitMode === "exact" && (
-          <ExactSection
-            draft={draft}
-            update={update}
-            participants={participants}
-            errorFor={errorFor}
+        </Card>
+
+        <Card className="flex flex-col gap-4">
+          <Segmented<SplitMode>
+            label={t("mode")}
+            value={draft.splitMode}
+            options={[
+              { value: "equal", label: t("modes.equal") },
+              { value: "exact", label: t("modes.exact") },
+              { value: "itemized", label: t("modes.itemized") },
+            ]}
+            onChange={(splitMode) => update({ splitMode })}
           />
-        )}
-        {draft.splitMode === "itemized" && (
-          <ItemizedSection
+          {draft.splitMode !== "itemized" && (
+            <AmountInput
+              label={t("total")}
+              large
+              value={draft.total}
+              error={errorFor("total")}
+              onChange={(total) => update({ total })}
+            />
+          )}
+          {draft.splitMode === "equal" && (
+            <EqualSection
+              draft={draft}
+              update={update}
+              participants={participants}
+              errorFor={errorFor}
+            />
+          )}
+          {draft.splitMode === "exact" && (
+            <ExactSection
+              draft={draft}
+              update={update}
+              participants={participants}
+              errorFor={errorFor}
+            />
+          )}
+          {draft.splitMode === "itemized" && (
+            <ItemizedSection
+              draft={draft}
+              update={update}
+              participants={participants}
+              errorFor={errorFor}
+              meId={me?.id ?? null}
+            />
+          )}
+        </Card>
+
+        <Card className="flex flex-col gap-4">
+          <PayersSection
             draft={draft}
             update={update}
             participants={participants}
             errorFor={errorFor}
             meId={me?.id ?? null}
           />
-        )}
-      </Card>
-
-      <Card className="flex flex-col gap-4">
-        <PayersSection
-          draft={draft}
-          update={update}
-          participants={participants}
-          errorFor={errorFor}
-          meId={me?.id ?? null}
-        />
-      </Card>
+        </Card>
+      </fieldset>
 
       <SharePreview
         preview={preview}

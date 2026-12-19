@@ -7,7 +7,7 @@ import type { ExpenseInput } from "@/lib/expenses/input";
 import { parseEuroInput } from "@/lib/format/money-format";
 import type { Cents } from "@/lib/money/cents";
 import { MoneyError } from "@/lib/money/errors";
-import { computeShares, itemizedTotal } from "@/lib/money/shares";
+import { computeShares, itemizedTotal, MAX_QUANTITY } from "@/lib/money/shares";
 import type { EqualBasis, Expense, ExtraDistribution, Shares, SplitMode } from "@/lib/money/types";
 
 export interface PayerDraft {
@@ -128,9 +128,13 @@ export function draftFromRecord(
   }
 }
 
+const QUANTITY_PATTERN = /^\d{1,4}$/;
+
 const parseQuantity = (value: string): number | null => {
-  const n = Number(value.trim());
-  return Number.isInteger(n) && n >= 1 && n <= 1000 ? n : null;
+  const trimmed = value.trim();
+  if (!QUANTITY_PATTERN.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return n >= 1 && n <= MAX_QUANTITY ? n : null;
 };
 
 type ItemizedInput = Extract<ExpenseInput, { splitMode: "itemized" }>;
@@ -313,4 +317,39 @@ export function previewShares(
     }
     throw error;
   }
+}
+
+const ERROR_CODE = /^[a-z_]+$/;
+
+/** Rewrites one server input path (e.g. `items.2.unitPriceCents`) into its draft field key. */
+function draftKeyFor(path: string, draft: ExpenseDraft): string | null {
+  const [head, index, field] = path.split(".");
+  const at = Number(index);
+  if (path === "title" || path === "date") return path;
+  if (path === "totalCents") return "total";
+  if (head === "items" && field) return `item.${at}.${field.replace(/Cents$/, "")}`;
+  if (head === "extras" && field) return `extra.${at}.${field.replace(/Cents$/, "")}`;
+  if (head === "payers") {
+    const payer = draft.payers[at];
+    return payer ? `payer.${payer.participantId}` : "payers";
+  }
+  if (head === "shares") {
+    const participantId = Object.keys(draft.exact).filter((id) => draft.exact[id]?.trim())[at];
+    return participantId ? `exact.${participantId}` : null;
+  }
+  return null;
+}
+
+/** Maps zod field errors returned by a server action onto the editor's field keys. */
+export function mapServerErrors(
+  fieldErrors: Readonly<Record<string, string>> | undefined,
+  draft: ExpenseDraft,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(fieldErrors ?? {}).flatMap(([path, message]) => {
+      const key = draftKeyFor(path, draft);
+      if (!key) return [];
+      return [[key, ERROR_CODE.test(message) ? message : "invalid_input"]];
+    }),
+  );
 }

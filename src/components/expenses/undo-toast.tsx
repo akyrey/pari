@@ -7,7 +7,7 @@ import { restoreExpenseAction } from "@/app/actions/expenses";
 import { useEvent } from "@/components/event/event-context";
 import { useErrorMessage } from "@/components/ui/use-error-message";
 
-const TOAST_MS = 8_000;
+const TOAST_MS = 12_000;
 
 /** "Spesa eliminata · Annulla" shown after a delete (the deleted id arrives as ?deleted=). */
 export function UndoToast({
@@ -22,19 +22,22 @@ export function UndoToast({
   const router = useRouter();
   const pathname = usePathname();
   const { token, me } = useEvent();
-  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [paused, setPaused] = useState(false);
   const [pending, startTransition] = useTransition();
 
+  // The timer pauses while the toast is hovered or focused so everyone can reach "Undo".
   useEffect(() => {
+    if (paused) return;
     const timer = window.setTimeout(() => router.replace(pathname, { scroll: false }), TOAST_MS);
     return () => window.clearTimeout(timer);
-  }, [router, pathname]);
+  }, [router, pathname, paused]);
 
   const undo = () =>
     startTransition(async () => {
-      const result = await restoreExpenseAction(token, me?.id ?? null, expenseId);
-      if (!result.ok) {
-        setMessage(errorMessage(result.error) ?? null);
+      const result = await restoreExpenseAction(token, me?.id ?? null, expenseId).catch(() => null);
+      if (!result?.ok) {
+        setError(errorMessage(result?.error ?? "network") ?? null);
         return;
       }
       router.replace(pathname, { scroll: false });
@@ -43,10 +46,15 @@ export function UndoToast({
 
   return (
     <div
-      role="status"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
       className="fixed inset-x-4 bottom-24 z-20 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-canvas shadow-2xl"
     >
-      <p className="flex-1 text-sm">{message ?? t("deleted", { title })}</p>
+      <p role={error ? "alert" : "status"} className="flex-1 text-sm">
+        {error ?? t("deleted", { title })}
+      </p>
       <button
         type="button"
         onClick={undo}

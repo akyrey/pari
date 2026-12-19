@@ -35,7 +35,7 @@ export function Chips({ label, options, selected, onChange, size = "md" }: Chips
             onClick={() => toggle(option.id)}
             className={cx(
               "rounded-full border font-semibold transition-colors",
-              size === "md" ? "min-h-11 px-4 text-sm" : "min-h-9 px-3 text-xs",
+              size === "md" ? "min-h-11 px-4 text-sm" : "min-h-11 px-3 text-xs",
               on
                 ? "border-brand-600 bg-brand-600 text-on-brand"
                 : "border-line bg-surface text-ink-muted hover:border-brand-500 hover:text-ink",

@@ -86,3 +86,14 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   declarative Drizzle schema are excluded from unit coverage because Playwright E2E exercises
   them end to end on two device profiles. Logic inside those screens is kept in `.ts` helpers
   (e.g. `draft.ts`, `family-input.ts`) so it stays unit-tested.
+
+## D12 — Deferred Phase 3 review items (to the UI/UX pass)
+
+- Focus management when adding/removing receipt rows, persistent debounced live regions,
+  Restore shown only on the latest delete entry, re-keying the editor when identity or the
+  family list changes, keeping a draft when someone else deletes the expense, unsaved-changes
+  prompt, and a sign toggle for discounts are scheduled for the dedicated UI/UX pass after
+  Phase 4. Fixed now: visible per-row errors, server→field error mapping, network failures,
+  conflict banner focus, disabled controls while pending/read-only, 44px targets, keyboard
+  support in segmented controls, strict quantity parsing, pausable undo toast.
+- Activity-log growth and rate limiting on writes are part of the Phase 6 rate-limit work.

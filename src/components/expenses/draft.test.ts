@@ -4,6 +4,7 @@ import {
   draftFromRecord,
   draftTotalCents,
   emptyDraft,
+  mapServerErrors,
   newItem,
   previewShares,
   type ExpenseDraft,
@@ -193,5 +194,62 @@ describe("draftFromRecord", () => {
     });
     const rebuilt = buildInput(draft);
     expect(rebuilt.ok && rebuilt.input.payers).toEqual([{ participantId: B, amountCents: 1700 }]);
+  });
+});
+
+describe("strict quantities", () => {
+  it.each(["0x10", "1e2", "2.0", " ", "1001"])("rejects %j", (quantity) => {
+    const draft = base({
+      splitMode: "itemized",
+      items: [{ ...newItem([R]), label: "x", unitPrice: "1", quantity }],
+    });
+    const result = buildInput(draft);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors["item.0.quantity"]).toBe("invalid_item");
+  });
+});
+
+describe("mapServerErrors", () => {
+  it("translates server input paths into draft field keys", () => {
+    const draft = base({
+      payers: [
+        { participantId: R, amount: "10" },
+        { participantId: B, amount: "20" },
+      ],
+    });
+    const exactDraft = { ...draft, exact: { [R]: "1", [B]: "2" } };
+    expect(
+      mapServerErrors(
+        {
+          title: "too_long",
+          totalCents: "Too big: expected number to be <=1000000000",
+          "items.2.unitPriceCents": "invalid_amount",
+          "items.0.label": "required",
+          "items.1.quantity": "Invalid input",
+          "items.0.assignees": "item_unassigned",
+          "extras.1.amountCents": "invalid_amount",
+          "extras.0.label": "required",
+          "payers.1.amountCents": "invalid_amount",
+          "shares.0.amountCents": "invalid_amount",
+          weird: "required",
+        },
+        exactDraft,
+      ),
+    ).toEqual({
+      title: "too_long",
+      total: "invalid_input",
+      "item.2.unitPrice": "invalid_amount",
+      "item.0.label": "required",
+      "item.1.quantity": "invalid_input",
+      "item.0.assignees": "item_unassigned",
+      "extra.1.amount": "invalid_amount",
+      "extra.0.label": "required",
+      [`payer.${B}`]: "invalid_amount",
+      [`exact.${R}`]: "invalid_amount",
+    });
+  });
+
+  it("returns an empty map without field errors", () => {
+    expect(mapServerErrors(undefined, base())).toEqual({});
   });
 });

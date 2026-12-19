@@ -134,7 +134,8 @@
     "unknown_participant": "Famiglia sconosciuta",
     "duplicate_participant": "Famiglia ripetuta",
     "invalid_weights": "Pesi non validi",
-    "unbalanced": "Saldi non bilanciati"
+    "unbalanced": "Saldi non bilanciati",
+    "network": "Connessione assente. Controlla la rete e riprova."
   },
   "expenses": {
     "new": "Nuova spesa",
@@ -205,6 +206,8 @@
     "notFound": "Spesa non trovata",
     "pickIdentityFirst": "Scegli prima chi sei per indicare chi ha pagato.",
     "you": "tu",
-    "back": "Indietro"
+    "back": "Indietro",
+    "readOnlyNote": "Evento chiuso: riaprilo dalle impostazioni per modificare.",
+    "basisLabel": "Come dividere"
   }
 }

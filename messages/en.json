@@ -134,7 +134,8 @@
     "unknown_participant": "Unknown family",
     "duplicate_participant": "Family listed twice",
     "invalid_weights": "Invalid weights",
-    "unbalanced": "Balances don't add up"
+    "unbalanced": "Balances don't add up",
+    "network": "No connection. Check your network and try again."
   },
   "expenses": {
     "new": "New expense",
@@ -205,6 +206,8 @@
     "notFound": "Expense not found",
     "pickIdentityFirst": "Choose who you are first to say who paid.",
     "you": "you",
-    "back": "Back"
+    "back": "Back",
+    "readOnlyNote": "This event is closed: reopen it to make changes.",
+    "basisLabel": "How to split"
   }
 }

@@ -9,7 +9,7 @@ import type { Locale } from "@/i18n/locale";
 import { formatCents, parseEuroInput } from "@/lib/format/money-format";
 import { sumCents } from "@/lib/money/cents";
 import type { EqualBasis } from "@/lib/money/types";
-import type { ExpenseDraft, PayerDraft } from "./draft";
+import { draftTotalCents, type ExpenseDraft, type PayerDraft } from "./draft";
 
 export interface SectionProps {
   readonly draft: ExpenseDraft;
@@ -26,7 +26,7 @@ export function EqualSection({ draft, update, participants }: SectionProps) {
   return (
     <section className="flex flex-col gap-3" aria-label={t("modes.equal")}>
       <Segmented<EqualBasis>
-        label={t("mode")}
+        label={t("basisLabel")}
         value={draft.basis}
         options={[
           { value: "per_family", label: t("basis.per_family") },
@@ -152,7 +152,7 @@ function PayersBalance({
   readonly locale: Locale;
 }) {
   const t = useTranslations("expenses");
-  const total = draft.splitMode === "itemized" ? null : parseEuroInput(draft.total);
+  const total = draftTotalCents(draft);
   if (total === null) return null;
   const paid = sumCents(draft.payers.map((p) => parseEuroInput(p.amount) ?? 0));
   const diff = total - paid;

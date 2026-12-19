@@ -20,13 +20,15 @@ export function RestoreExpenseButton({ expenseId }: { readonly expenseId: string
     <div className="flex items-center gap-2">
       <Button
         variant="secondary"
-        className="min-h-10 px-3 text-sm"
+        className="min-h-11 px-3 text-sm"
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            const result = await restoreExpenseAction(token, me?.id ?? null, expenseId);
-            setError(result.ok ? undefined : errorMessage(result.error));
-            if (result.ok) router.refresh();
+            const result = await restoreExpenseAction(token, me?.id ?? null, expenseId).catch(
+              () => null,
+            );
+            setError(result?.ok ? undefined : errorMessage(result?.error ?? "network"));
+            if (result?.ok) router.refresh();
           })
         }
       >

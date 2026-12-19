@@ -37,6 +37,9 @@ export function ItemizedSection({
       extras: draft.extras.map((extra) => (extra.key === key ? { ...extra, ...patch } : extra)),
     });
 
+  const errorId = (rowKey: string, field: string, errorKey: string) =>
+    errorFor(errorKey) ? `${rowKey}-${field}-error` : undefined;
+
   const addItem = () => {
     const last = draft.items.at(-1);
     update({ items: [...draft.items, newItem(last?.assignees ?? (meId ? [meId] : []))] });
@@ -63,6 +66,7 @@ export function ItemizedSection({
                     placeholder={t("itemLabelPlaceholder")}
                     maxLength={60}
                     aria-invalid={errorFor(`item.${index}.label`) ? true : undefined}
+                    aria-describedby={errorId(item.key, "label", `item.${index}.label`)}
                     onChange={(e) => setItem(item.key, { label: e.target.value })}
                     className="min-h-12 rounded-[var(--radius-control)] border border-line bg-surface px-3 font-medium aria-[invalid=true]:border-owes"
                   />
@@ -85,6 +89,7 @@ export function ItemizedSection({
                     inputMode="numeric"
                     value={item.quantity}
                     aria-invalid={errorFor(`item.${index}.quantity`) ? true : undefined}
+                    aria-describedby={errorId(item.key, "quantity", `item.${index}.quantity`)}
                     onChange={(e) => setItem(item.key, { quantity: e.target.value })}
                     className="min-h-12 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-center text-base text-ink aria-[invalid=true]:border-owes"
                   />
@@ -97,6 +102,14 @@ export function ItemizedSection({
                   onChange={(unitPrice) => setItem(item.key, { unitPrice })}
                 />
               </div>
+              <FieldError
+                id={`${item.key}-label-error`}
+                message={errorFor(`item.${index}.label`)}
+              />
+              <FieldError
+                id={`${item.key}-quantity-error`}
+                message={errorFor(`item.${index}.quantity`)}
+              />
               <Chips
                 size="sm"
                 label={t("assignedTo")}
@@ -138,8 +151,10 @@ export function ItemizedSection({
               value={extra.label}
               aria-label={t("extraLabel")}
               maxLength={40}
+              aria-invalid={errorFor(`extra.${index}.label`) ? true : undefined}
+              aria-describedby={errorId(extra.key, "label", `extra.${index}.label`)}
               onChange={(e) => setExtra(extra.key, { label: e.target.value })}
-              className="min-h-12 flex-1 rounded-[var(--radius-control)] border border-line bg-surface px-3 font-medium"
+              className="min-h-12 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface px-3 font-medium aria-[invalid=true]:border-owes"
             />
             <AmountInput
               label={t("extraAmount")}
@@ -158,6 +173,7 @@ export function ItemizedSection({
               <CloseIcon size={22} />
             </button>
           </div>
+          <FieldError id={`${extra.key}-label-error`} message={errorFor(`extra.${index}.label`)} />
           <Segmented<ExtraDistribution>
             label={extra.label}
             value={extra.distribution}
@@ -174,7 +190,7 @@ export function ItemizedSection({
           <Button
             key={preset.key}
             variant="ghost"
-            className="min-h-10 rounded-full border border-dashed border-line px-3 text-sm"
+            className="min-h-11 rounded-full border border-dashed border-line px-3 text-sm"
             onClick={() => {
               const extra = newExtra(t(`extraPresets.${preset.key}`), preset.distribution);
               update({
@@ -199,5 +215,14 @@ export function ItemizedSection({
         </span>
       </div>
     </section>
+  );
+}
+
+function FieldError({ id, message }: { readonly id: string; readonly message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="text-xs font-medium text-owes">
+      {message}
+    </p>
   );
 }

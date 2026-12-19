@@ -55,6 +55,32 @@ describe("Segmented", () => {
   });
 });
 
+describe("Segmented keyboard", () => {
+  it("has a single tab stop and moves selection with arrow keys", () => {
+    const onChange = vi.fn();
+    render(
+      <Segmented
+        label="Modo"
+        value="b"
+        options={[
+          { value: "a", label: "Uno" },
+          { value: "b", label: "Due" },
+          { value: "c", label: "Tre" },
+        ]}
+        onChange={onChange}
+      />,
+    );
+    const radios = screen.getAllByRole("radio");
+    expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+    fireEvent.keyDown(radios[1]!, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("c");
+    fireEvent.keyDown(radios[1]!, { key: "ArrowLeft" });
+    expect(onChange).toHaveBeenLastCalledWith("a");
+    fireEvent.keyDown(radios[0]!, { key: "ArrowLeft" });
+    expect(onChange).toHaveBeenLastCalledWith("c");
+  });
+});
+
 describe("AmountInput", () => {
   it("is labelled, uses the decimal keypad and reports errors", () => {
     const onChange = vi.fn();

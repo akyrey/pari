@@ -46,7 +46,11 @@ export default async function ExpensesPage({
     <>
       <ExpenseList expenses={summaries} />
       {deletedRecord?.deletedAt && (
-        <UndoToast expenseId={deletedRecord.expense.id} title={deletedRecord.expense.title} />
+        <UndoToast
+          key={deletedRecord.expense.id}
+          expenseId={deletedRecord.expense.id}
+          title={deletedRecord.expense.title}
+        />
       )}
     </>
   );
