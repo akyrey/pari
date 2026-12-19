@@ -20,6 +20,7 @@ import {
   type LogEntry,
   type WriteContext,
 } from "./write";
+import { assertLifetimeCapacity } from "./lifetime";
 
 export const MAX_FAMILIES_PER_EVENT = 50;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -256,6 +257,7 @@ export async function addParticipant(
         limit: MAX_FAMILIES_PER_EVENT,
       });
     }
+    await assertLifetimeCapacity(tx, "participants", ctx.eventId);
     await assertNameAvailable(tx, ctx.eventId, family.name);
     const [{ nextOrder } = { nextOrder: 0 }] = await tx
       .select({ nextOrder: sql<number>`coalesce(max(${participants.sortOrder}), -1)::int + 1` })

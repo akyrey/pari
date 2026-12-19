@@ -234,3 +234,8 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   - JSON API routes get `default-src 'none'`.
   - Signed file responses get no CSP, so browser PDF viewers still work; they rely on
     `nosniff` plus a sniffed allow-listed type.
+- **Growth bounds (closes the D12 item):**
+  - Lifetime caps per event count soft-deleted rows too: 200 families, 2000 expenses and
+    2000 payments, four or more times the live limits of SPEC §8.4.
+  - The daily cron keeps the newest 1000 activity entries per event. The page shows 100, and
+    undo/restore only needs the recent ones.

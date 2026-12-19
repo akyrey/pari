@@ -16,6 +16,7 @@ import {
   type WriteContext,
 } from "../events/write";
 import { listExpenses, type ExpenseRecord } from "../expenses/repository";
+import { assertLifetimeCapacity } from "../events/lifetime";
 
 export const paymentInputSchema = z
   .object({
@@ -112,6 +113,7 @@ export async function recordPayment(
     if (!isPlanned(plan, input)) {
       throw new DomainError("conflict", "the transfer is no longer in the plan");
     }
+    await assertLifetimeCapacity(tx, "payments", ctx.eventId);
     const createdBy =
       ctx.actorParticipantId && isUuid(ctx.actorParticipantId) ? ctx.actorParticipantId : null;
     const [row] = await tx

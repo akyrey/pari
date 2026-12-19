@@ -5,6 +5,7 @@ import { getDb } from "@/server/db";
 import { env } from "@/lib/env";
 import { logError } from "@/server/log";
 import { pruneRateLimits } from "@/server/rate-limit";
+import { pruneActivity } from "@/server/events/activity-prune";
 import { getStorage } from "@/server/storage";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +25,9 @@ async function handle(request: Request) {
     const db = await getDb();
     const purged = await purgeAttachments(db, getStorage());
     const rateLimitRows = await pruneRateLimits(db);
+    const activityRows = await pruneActivity(db);
     return NextResponse.json(
-      { purged, rateLimitRows },
+      { purged, rateLimitRows, activityRows },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (cause) {

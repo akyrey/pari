@@ -13,6 +13,7 @@ import { toEngineExpense, type ExpenseInput } from "@/lib/expenses/input";
 import { computeShares } from "@/lib/money/shares";
 import { validatePayers } from "@/lib/money/payers";
 import type { Expense } from "@/lib/money/types";
+import { assertLifetimeCapacity } from "../events/lifetime";
 import { DomainError } from "../errors";
 import { isUuid, listParticipants } from "../events/repository";
 import {
@@ -122,6 +123,7 @@ export async function createExpense(
 ): Promise<{ id: string }> {
   return withEventWrite(db, ctx, async (tx) => {
     await assertBelowExpenseLimit(tx, ctx.eventId);
+    await assertLifetimeCapacity(tx, "expenses", ctx.eventId);
     const { expense: engine, participantIds } = await validate(tx, ctx.eventId, input);
     const createdBy =
       ctx.actorParticipantId && isUuid(ctx.actorParticipantId) ? ctx.actorParticipantId : null;

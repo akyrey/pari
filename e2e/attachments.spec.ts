@@ -135,5 +135,6 @@ test("signed file URLs and the cleanup cron refuse unauthenticated calls", async
   expect(await ok.json()).toEqual({
     purged: expect.any(Number),
     rateLimitRows: expect.any(Number),
+    activityRows: expect.any(Number),
   });
 });
