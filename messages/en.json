@@ -317,5 +317,50 @@
     "deleteForever": "Delete forever",
     "deleting": "Deleting…",
     "nameMismatch": "The name does not match"
+  },
+  "footer": {
+    "label": "Information",
+    "privacy": "Privacy"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "updated": "Last updated: December 2026",
+    "intro": "Pari helps families split shared expenses. It collects as little as possible: no accounts, emails or phone numbers.",
+    "sections": {
+      "data": {
+        "title": "What we store",
+        "body": "For each event: its name and date, family names and head counts, a Satispay code if someone adds one, expenses, recorded payments, uploaded receipts and a log of changes. Anyone with the event link can see and change this data."
+      },
+      "photos": {
+        "title": "Receipt photos",
+        "body": "Photos are downsized and re-encoded on your phone before upload, which removes their metadata, including GPS location. Files are private and open only through temporary links valid for about an hour."
+      },
+      "device": {
+        "title": "On your device",
+        "body": "Your browser remembers your profile, the events you opened and which family you are in each event. This stays on your device. The only cookie stores your chosen language."
+      },
+      "ip": {
+        "title": "IP addresses",
+        "body": "To limit abuse we count requests per IP address. We store only a keyed fingerprint of the address, never the address itself, and delete it within 24 hours."
+      },
+      "processors": {
+        "title": "Service providers",
+        "body": "Data is hosted in the European Union: database and files on Supabase (EU), the app on Vercel (Frankfurt). When you create an event, Cloudflare Turnstile checks that you are not a bot. Payments happen in the Satispay app; Pari only passes it the recipient and the amount."
+      },
+      "retention": {
+        "title": "How long",
+        "body": "Data stays until someone with the link deletes the event from its settings; it is then erased immediately, receipts included. Receipts deleted one by one are permanently removed after 30 days."
+      },
+      "rights": {
+        "title": "Your rights",
+        "body": "You can correct or delete data directly in the event. For any request about your personal data (access, correction, erasure) write to the service operator at the address below."
+      },
+      "contact": {
+        "title": "Contact",
+        "body": "Service operator: {contact}"
+      }
+    },
+    "back": "Back to home",
+    "contactPending": "address to be published before the public launch"
   }
 }

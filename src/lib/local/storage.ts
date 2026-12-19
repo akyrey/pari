@@ -47,8 +47,33 @@ export function getProfile(): LocalProfile | null {
   return parsed.success ? parsed.data : null;
 }
 
+const PROFILE_CHANGE_EVENT = "pari:profile-change";
+
 export function setProfile(profile: LocalProfile): void {
   write(PROFILE_KEY, profile);
+  window.dispatchEvent(new Event(PROFILE_CHANGE_EVENT));
+}
+
+/** Raw stored profile: a stable primitive for useSyncExternalStore. */
+export function profileSnapshot(): string | null {
+  try {
+    return localStorage.getItem(PROFILE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Calls `listener` when the profile is saved in this tab or in another one. */
+export function subscribeProfile(listener: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === PROFILE_KEY || event.key === null) listener();
+  };
+  window.addEventListener(PROFILE_CHANGE_EVENT, listener);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(PROFILE_CHANGE_EVENT, listener);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 export function getMyEvents(): MyEvent[] {

@@ -5,9 +5,11 @@ import {
   getIdentity,
   getMyEvents,
   getProfile,
+  profileSnapshot,
   rememberEvent,
   setIdentity,
   setProfile,
+  subscribeProfile,
 } from "./storage";
 
 const P1 = "00000000-0000-4000-8000-000000000001";
@@ -15,6 +17,24 @@ const P1 = "00000000-0000-4000-8000-000000000001";
 beforeEach(() => localStorage.clear());
 
 describe("local profile", () => {
+  it("notifies subscribers when the profile is saved here or in another tab", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeProfile(listener);
+    const before = profileSnapshot();
+    setProfile({ name: "Rossi", weight: 4 });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(profileSnapshot()).not.toBe(before);
+    expect(profileSnapshot()).toBe(profileSnapshot());
+
+    window.dispatchEvent(new StorageEvent("storage", { key: "pari:profile" }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "pari:events" }));
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    setProfile({ name: "Verdi", weight: 2 });
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
   it("round-trips the profile", () => {
     expect(getProfile()).toBeNull();
     setProfile({

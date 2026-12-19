@@ -11,6 +11,9 @@ export interface FamilyDraft {
   readonly satispayLink: string;
 }
 
+/** What may be typed while entering a head count: up to two digits, one "," or "." and a decimal. */
+const WEIGHT_TYPING = /^\d{0,2}(?:[.,]\d?)?$/;
+
 export const EMPTY_FAMILY: FamilyDraft = { name: "", weight: "1", satispayLink: "" };
 
 export function profileToDraft(profile: LocalProfile | null): FamilyDraft {
@@ -57,14 +60,15 @@ export function FamilyFields({ value, onChange, errors = {}, idPrefix }: FamilyF
         id={`${idPrefix}-weight`}
         label={t("weight")}
         hint={t("weightHint")}
-        type="number"
+        // Text, not type="number": number inputs reject "," in many locales (e.g. "1,5").
+        type="text"
         inputMode="decimal"
-        min={0.5}
-        max={20}
-        step={0.5}
+        autoComplete="off"
         value={value.weight}
         error={errors.weight}
-        onChange={(e) => onChange({ ...value, weight: e.target.value })}
+        onChange={(e) => {
+          if (WEIGHT_TYPING.test(e.target.value)) onChange({ ...value, weight: e.target.value });
+        }}
       />
       <TextField
         id={`${idPrefix}-satispay`}

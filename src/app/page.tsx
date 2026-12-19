@@ -1,4 +1,6 @@
 import { getTranslations } from "next-intl/server";
+import { LanguageSwitch } from "@/components/ui/language-switch";
+import { SiteFooter } from "@/components/ui/site-footer";
 import { CreateEventForm } from "@/components/home/create-event-form";
 import { MyEvents } from "@/components/home/my-events";
 import { ProfileCard } from "@/components/home/profile-card";
@@ -22,7 +24,8 @@ export default async function HomePage() {
         />
         <div className="relative flex items-center gap-3">
           <BrandMark size={44} inverted />
-          <h1 className="text-4xl font-black tracking-tight">{t("app.name")}</h1>
+          <h1 className="flex-1 text-4xl font-black tracking-tight">{t("app.name")}</h1>
+          <LanguageSwitch onBrand />
         </div>
         <p className="relative mt-3 text-lg leading-snug">{t("app.tagline")}</p>
         <ol
@@ -57,6 +60,7 @@ export default async function HomePage() {
         </section>
       </Card>
       <ProfileCard />
+      <SiteFooter withLanguage={false} />
     </main>
   );
 }

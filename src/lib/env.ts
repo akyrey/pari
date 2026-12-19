@@ -23,6 +23,8 @@ const envSchema = z
     CRON_SECRET: secret.optional(),
     /** Multiplies every rate limit (E2E suites share one address). Keep 1 in production. */
     RATE_LIMIT_SCALE: z.coerce.number().int().min(1).max(1000).default(1),
+    /** Shown on /privacy as the data controller's contact (an email or postal address). */
+    PRIVACY_CONTACT: z.string().min(3).max(200).optional(),
     TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
   })

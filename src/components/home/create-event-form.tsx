@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { createEventAction } from "@/app/actions/events";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./turnstile";
 import {
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { useErrorMessage } from "@/components/ui/use-error-message";
 import { useIsClient } from "@/components/ui/use-is-client";
-import { getProfile, setProfile } from "@/lib/local/storage";
+import { getProfile, profileSnapshot, setProfile, subscribeProfile } from "@/lib/local/storage";
 
 function today(): string {
   const now = new Date();
@@ -29,6 +29,7 @@ export function CreateEventForm() {
 
 function CreateEventFormInner() {
   const t = useTranslations("home");
+  const format = useFormatter();
   const errorMessage = useErrorMessage();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -37,6 +38,19 @@ function CreateEventFormInner() {
   const [family, setFamily] = useState<FamilyDraft>(() => profileToDraft(getProfile()));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>();
   const [editingFamily, setEditingFamily] = useState(() => getProfile() === null);
+
+  // A profile saved below (or in another tab) replaces the family here unless it was typed in.
+  const storedProfile = useSyncExternalStore(subscribeProfile, profileSnapshot, () => null);
+  const [familyTouched, setFamilyTouched] = useState(false);
+  const [seenProfile, setSeenProfile] = useState(storedProfile);
+  if (storedProfile !== seenProfile) {
+    setSeenProfile(storedProfile);
+    const profile = getProfile();
+    if (profile && !familyTouched) {
+      setFamily(profileToDraft(profile));
+      setEditingFamily(false);
+    }
+  }
   const hasFamilyErrors = Object.keys(fieldErrors ?? {}).some((key) => key.startsWith("family."));
   const showFamilyFields = editingFamily || hasFamilyErrors || !family.name.trim();
   const [formError, setFormError] = useState<string>();
@@ -95,7 +109,10 @@ function CreateEventFormInner() {
           <FamilyFields
             idPrefix="create-family"
             value={family}
-            onChange={setFamily}
+            onChange={(next) => {
+              setFamily(next);
+              setFamilyTouched(true);
+            }}
             errors={familyFieldErrors(fieldErrors, translate, "family.")}
           />
         </fieldset>
@@ -109,7 +126,10 @@ function CreateEventFormInner() {
           </span>
           <p className="min-w-0 flex-1 text-sm">
             <span className="block truncate font-semibold">
-              {t("asFamily", { name: family.name.trim(), weight: family.weight })}
+              {t("asFamily", {
+                name: family.name.trim(),
+                weight: format.number(Number(family.weight.replace(",", ".")) || 1),
+              })}
             </span>
             {family.satispayLink.trim() && (
               <span className="text-ink-muted">{t("satispayOn")}</span>

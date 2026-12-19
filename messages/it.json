@@ -317,5 +317,50 @@
     "deleteForever": "Elimina per sempre",
     "deleting": "Eliminazione…",
     "nameMismatch": "Il nome non corrisponde"
+  },
+  "footer": {
+    "label": "Informazioni",
+    "privacy": "Privacy"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "updated": "Ultimo aggiornamento: dicembre 2026",
+    "intro": "Pari serve a dividere le spese tra famiglie. Raccoglie il minimo indispensabile: niente account, email o numeri di telefono.",
+    "sections": {
+      "data": {
+        "title": "Cosa salviamo",
+        "body": "Per ogni evento: nome e data, nomi delle famiglie e numero di persone, il codice Satispay se qualcuno lo inserisce, le spese, i pagamenti segnati, le ricevute caricate e un registro delle modifiche. Chiunque abbia il link dell'evento può vedere e modificare questi dati."
+      },
+      "photos": {
+        "title": "Foto delle ricevute",
+        "body": "Le foto vengono ridotte e ricodificate sul tuo telefono prima dell'invio: i metadati, compresa la posizione GPS, vengono eliminati. I file sono privati e si aprono solo tramite link temporanei validi circa un'ora."
+      },
+      "device": {
+        "title": "Sul tuo dispositivo",
+        "body": "Il browser ricorda il tuo profilo, gli eventi che hai aperto e quale famiglia sei in ciascun evento. Questi dati restano sul dispositivo. L'unico cookie è quello della lingua scelta."
+      },
+      "ip": {
+        "title": "Indirizzi IP",
+        "body": "Per limitare gli abusi contiamo le richieste per indirizzo IP. Salviamo solo un'impronta cifrata dell'indirizzo, mai l'indirizzo stesso, e la cancelliamo entro 24 ore."
+      },
+      "processors": {
+        "title": "Fornitori",
+        "body": "I dati sono ospitati nell'Unione Europea: database e file su Supabase (UE), applicazione su Vercel (Francoforte). Alla creazione di un evento Cloudflare Turnstile verifica che tu non sia un bot. Il pagamento avviene nell'app Satispay, a cui Pari passa solo destinatario e importo."
+      },
+      "retention": {
+        "title": "Per quanto tempo",
+        "body": "I dati restano finché qualcuno con il link non elimina l'evento dalle impostazioni: in quel momento vengono cancellati subito, ricevute comprese. Le ricevute eliminate singolarmente vengono rimosse definitivamente dopo 30 giorni."
+      },
+      "rights": {
+        "title": "I tuoi diritti",
+        "body": "Puoi correggere o cancellare i dati direttamente dall'evento. Per qualsiasi richiesta sui tuoi dati personali (accesso, rettifica, cancellazione) scrivi al gestore del servizio all'indirizzo indicato qui sotto."
+      },
+      "contact": {
+        "title": "Contatti",
+        "body": "Gestore del servizio: {contact}"
+      }
+    },
+    "back": "Torna alla home",
+    "contactPending": "indirizzo in arrivo prima del lancio pubblico"
   }
 }
