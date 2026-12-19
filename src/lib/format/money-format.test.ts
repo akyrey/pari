@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { formatCents, formatLongDate, formatShortDate, parseEuroInput } from "./money-format";
+
+const nbsp = /\u00a0/g;
+
+describe("formatCents", () => {
+  it("formats euros for Italian", () => {
+    expect(formatCents(4250, "it").replace(nbsp, " ")).toBe("42,50 €");
+    expect(formatCents(123456, "it").replace(nbsp, " ")).toBe("1234,56 €");
+  });
+
+  it("formats euros for English", () => {
+    expect(formatCents(4250, "en")).toBe("€42.50");
+    expect(formatCents(-5, "en")).toBe("-€0.05");
+  });
+});
+
+describe("formatShortDate", () => {
+  it("formats day/month", () => {
+    expect(formatShortDate("2026-12-14", "it")).toBe("14/12");
+    expect(formatShortDate("2026-03-05", "en")).toBe("05/03");
+  });
+});
+
+describe("parseEuroInput", () => {
+  it.each([
+    ["42", 4200],
+    ["42,5", 4250],
+    ["42.50", 4250],
+    [" 1.234,56 ", 123456],
+    ["1,234.56", 123456],
+    ["0,07", 7],
+    ["€ 3,20", 320],
+  ])("parses %s", (input, cents) => {
+    expect(parseEuroInput(input)).toBe(cents);
+  });
+
+  it.each(["", "abc", "1,234", "4,555", "-3", "1.2.3", "1,234.567,89", "99999999999999999", ",50"])(
+    "rejects %s",
+    (input) => {
+      expect(parseEuroInput(input)).toBeNull();
+    },
+  );
+});
+
+describe("formatLongDate", () => {
+  it("formats a long calendar date", () => {
+    expect(formatLongDate("2026-12-14", "it")).toBe("14 dicembre 2026");
+    expect(formatLongDate("2026-12-14", "en")).toBe("14 December 2026");
+  });
+});

@@ -76,4 +76,21 @@ describe("computeBalances", () => {
     const balances = computeBalances([dinner, second], [], family);
     expect([...balances.values()].reduce((a, b) => a + b, 0)).toBe(0);
   });
+
+  it("rejects payments involving unknown families or non-positive amounts", () => {
+    expect(() =>
+      computeBalances(
+        [],
+        [{ id: "p", fromParticipantId: "ghost", toParticipantId: "rossi", amountCents: 1 }],
+        family,
+      ),
+    ).toThrow(/unknown/);
+    expect(() =>
+      computeBalances(
+        [],
+        [{ id: "p", fromParticipantId: "verdi", toParticipantId: "rossi", amountCents: 0 }],
+        family,
+      ),
+    ).toThrow(/positive/);
+  });
 });

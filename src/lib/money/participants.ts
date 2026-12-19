@@ -1,17 +1,13 @@
 import { MoneyError } from "./errors";
 import type { Participant, ParticipantId } from "./types";
 
+function compareIds(a: ParticipantId, b: ParticipantId): number {
+  return Number(a > b) - Number(a < b);
+}
+
 /** Stable participant order used for every tie-break: sortOrder, then id. */
 export function orderParticipants(participants: readonly Participant[]): Participant[] {
-  return participants.toSorted((a, b) =>
-    a.sortOrder !== b.sortOrder
-      ? a.sortOrder - b.sortOrder
-      : a.id < b.id
-        ? -1
-        : a.id > b.id
-          ? 1
-          : 0,
-  );
+  return participants.toSorted((a, b) => a.sortOrder - b.sortOrder || compareIds(a.id, b.id));
 }
 
 export type ParticipantIndex = ReadonlyMap<ParticipantId, Participant>;

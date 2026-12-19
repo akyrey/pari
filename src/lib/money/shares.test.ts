@@ -358,4 +358,28 @@ describe("computeShares — properties", () => {
     const expense = equal(1001, { basis: "per_head" });
     expect(computeShares(expense, [verdi, rossi, bianchi])).toEqual(computeShares(expense, family));
   });
+
+  it("rejects itemized expenses without items or with an oversized item", () => {
+    expectCode(() => computeShares(itemized([], [], 100), family), "invalid_item");
+    expectCode(
+      () =>
+        computeShares(
+          itemized(
+            [
+              {
+                id: "i1",
+                label: "x",
+                quantity: 1000,
+                unitPriceCents: 999_999_999,
+                assignees: ["rossi"],
+              },
+            ],
+            [],
+            1,
+          ),
+          family,
+        ),
+      "invalid_item",
+    );
+  });
 });
