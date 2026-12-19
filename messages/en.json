@@ -362,5 +362,12 @@
     },
     "back": "Back to home",
     "contactPending": "address to be published before the public launch"
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "body": "We couldn't load this page. Check your connection and try again in a minute: your data is safe.",
+    "retry": "Try again",
+    "home": "Back to home",
+    "reference": "Error code: {digest}"
   }
 }

@@ -22,6 +22,14 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/:path*", headers: common },
+      // Always revalidate the service worker so updates roll out on the next visit.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
       // Pages get a per-request nonce policy from src/proxy.ts. JSON APIs load nothing; signed
       // files are left without one so browsers' PDF viewers keep working (nosniff applies).
       {

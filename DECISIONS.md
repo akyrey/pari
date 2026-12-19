@@ -249,3 +249,20 @@ environment forced one. Newest last. Each entry: context → decision → conseq
     3. Payments and expenses are deleted, then the event row; the cascade handles the rest.
   - Other phones see "Evento non trovato" on their next poll. This closes the D16 note about
     files on permanent delete.
+- **Service worker (closes D14):** `/sw.js` is registered in production only. Navigations go to
+  the network, with a static bilingual `/offline.html` fallback. Hashed `/_next/static/` assets
+  are cache-first. Nothing else is cached: event pages and APIs carry the token in the URL and
+  must never sit in a cache.
+- **Error pages:** `error.tsx` is a friendly, translated "try again" page that shows only the
+  error digest; the server logs the details, scrubbed of tokens. `global-error.tsx` is a
+  bilingual last resort.
+- **Migrations on Supabase:** `db:migrate` used to print only Drizzle's wrapper message
+  (`Failed query: CREATE SCHEMA …`). It now prints the underlying cause with a hint; usually the
+  direct host is IPv6-only, so use the session pooler. `db:baseline` records migrations that
+  were applied by hand (detected from their tables) with Drizzle's own hashes, so later
+  `db:migrate` runs are safe.
+- **Owner feedback:**
+  - A language switch is in the home hero, event settings and footer.
+  - A saved profile fills the create form immediately, across tabs too.
+  - Head counts accept a decimal comma: text input with a decimal keyboard, filtered as you
+    type, because `type="number"` rejects "," in many locales.

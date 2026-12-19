@@ -362,5 +362,12 @@
     },
     "back": "Torna alla home",
     "contactPending": "indirizzo in arrivo prima del lancio pubblico"
+  },
+  "errorPage": {
+    "title": "Qualcosa è andato storto",
+    "body": "Non riusciamo a caricare la pagina. Controlla la connessione e riprova tra un minuto: i tuoi dati sono al sicuro.",
+    "retry": "Riprova",
+    "home": "Torna alla home",
+    "reference": "Codice errore: {digest}"
   }
 }
