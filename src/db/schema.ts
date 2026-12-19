@@ -115,3 +115,121 @@ export const rateLimits = pgTable(
   },
   (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
 );
+
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    title: text().notNull(),
+    date: date({ mode: "string" }).notNull(),
+    totalCents: bigint({ mode: "number" }).notNull(),
+    splitMode: text({ enum: ["equal", "exact", "itemized"] }).notNull(),
+    equalBasis: text({ enum: ["per_family", "per_head"] }),
+    version: integer().notNull().default(1),
+    createdBy: uuid().references(() => participants.id),
+    ...timestamps,
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index("expenses_event_idx").on(t.eventId),
+    check("expenses_total_check", sql`${t.totalCents} > 0`),
+    check("expenses_split_mode_check", sql`${t.splitMode} in ('equal', 'exact', 'itemized')`),
+    check(
+      "expenses_equal_basis_check",
+      sql`(${t.splitMode} = 'equal') = (${t.equalBasis} is not null) and (${t.equalBasis} is null or ${t.equalBasis} in ('per_family', 'per_head'))`,
+    ),
+  ],
+);
+
+export const expensePayers = pgTable(
+  "expense_payers",
+  {
+    expenseId: uuid()
+      .notNull()
+      .references(() => expenses.id, { onDelete: "cascade" }),
+    participantId: uuid()
+      .notNull()
+      .references(() => participants.id),
+    amountCents: bigint({ mode: "number" }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.expenseId, t.participantId] }),
+    index("expense_payers_participant_idx").on(t.participantId),
+    check("expense_payers_amount_check", sql`${t.amountCents} > 0`),
+  ],
+);
+
+/** equal: the included set (amount null); exact: the amounts. */
+export const expenseShares = pgTable(
+  "expense_shares",
+  {
+    expenseId: uuid()
+      .notNull()
+      .references(() => expenses.id, { onDelete: "cascade" }),
+    participantId: uuid()
+      .notNull()
+      .references(() => participants.id),
+    amountCents: bigint({ mode: "number" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.expenseId, t.participantId] }),
+    index("expense_shares_participant_idx").on(t.participantId),
+  ],
+);
+
+export const expenseItems = pgTable(
+  "expense_items",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    expenseId: uuid()
+      .notNull()
+      .references(() => expenses.id, { onDelete: "cascade" }),
+    label: text().notNull(),
+    quantity: integer().notNull(),
+    unitPriceCents: bigint({ mode: "number" }).notNull(),
+    sortOrder: integer().notNull(),
+  },
+  (t) => [
+    index("expense_items_expense_idx").on(t.expenseId),
+    check("expense_items_quantity_check", sql`${t.quantity} >= 1`),
+    check("expense_items_price_check", sql`${t.unitPriceCents} >= 0`),
+  ],
+);
+
+export const itemAssignments = pgTable(
+  "item_assignments",
+  {
+    itemId: uuid()
+      .notNull()
+      .references(() => expenseItems.id, { onDelete: "cascade" }),
+    participantId: uuid()
+      .notNull()
+      .references(() => participants.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.itemId, t.participantId] }),
+    index("item_assignments_participant_idx").on(t.participantId),
+  ],
+);
+
+export const expenseExtras = pgTable(
+  "expense_extras",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    expenseId: uuid()
+      .notNull()
+      .references(() => expenses.id, { onDelete: "cascade" }),
+    label: text().notNull(),
+    amountCents: bigint({ mode: "number" }).notNull(),
+    distribution: text({ enum: ["proportional", "equal"] }).notNull(),
+    sortOrder: integer().notNull().default(0),
+  },
+  (t) => [
+    index("expense_extras_expense_idx").on(t.expenseId),
+    check("expense_extras_distribution_check", sql`${t.distribution} in ('proportional', 'equal')`),
+  ],
+);

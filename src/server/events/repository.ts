@@ -1,7 +1,15 @@
 import "server-only";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
-import { activityLog, events, participants, paymentMethods } from "@/db/schema";
+import {
+  activityLog,
+  events,
+  expensePayers,
+  expenseShares,
+  itemAssignments,
+  participants,
+  paymentMethods,
+} from "@/db/schema";
 import { DomainError } from "../errors";
 import { generateToken, hashToken, isTokenFormat } from "../tokens";
 import {
@@ -9,7 +17,6 @@ import {
   withEventWrite,
   type Executor,
   type LogEntry,
-  type Transaction,
   type WriteContext,
 } from "./write";
 
@@ -49,11 +56,26 @@ export function isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
-/** Referential checks for removing a family; later phases register expense/payment checks. */
-export type ReferenceCheck = (tx: Transaction, participantId: string) => Promise<boolean>;
-const referenceChecks: ReferenceCheck[] = [];
-export function registerParticipantReferenceCheck(check: ReferenceCheck): void {
-  referenceChecks.push(check);
+/** A family referenced by any expense (even deleted, since it can be restored) cannot be removed. */
+async function isParticipantReferenced(tx: Executor, participantId: string): Promise<boolean> {
+  const lookups = await Promise.all([
+    tx
+      .select({ id: expensePayers.expenseId })
+      .from(expensePayers)
+      .where(eq(expensePayers.participantId, participantId))
+      .limit(1),
+    tx
+      .select({ id: expenseShares.expenseId })
+      .from(expenseShares)
+      .where(eq(expenseShares.participantId, participantId))
+      .limit(1),
+    tx
+      .select({ id: itemAssignments.itemId })
+      .from(itemAssignments)
+      .where(eq(itemAssignments.participantId, participantId))
+      .limit(1),
+  ]);
+  return lookups.some((rows) => rows.length > 0);
 }
 
 export async function createEvent(
@@ -287,10 +309,8 @@ export async function removeParticipant(
 ): Promise<void> {
   await withEventWrite(db, ctx, async (tx) => {
     const current = await loadParticipant(tx, ctx.eventId, participantId);
-    for (const isReferenced of referenceChecks) {
-      if (await isReferenced(tx, participantId)) {
-        throw new DomainError("participant_in_use", "family appears in expenses or payments");
-      }
+    if (await isParticipantReferenced(tx, participantId)) {
+      throw new DomainError("participant_in_use", "family appears in expenses or payments");
     }
     await tx
       .update(participants)

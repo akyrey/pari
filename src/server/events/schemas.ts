@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseIsoDate } from "@/lib/format/money-format";
+import { isoDateSchema } from "@/lib/validation/date";
 import { parseSatispayLink } from "@/lib/payments/satispay";
 
 export const MAX_EVENT_NAME = 80;
@@ -7,14 +7,7 @@ export const MAX_FAMILY_NAME = 40;
 export const MAX_WEIGHT = 20;
 const WEIGHT_STEP = 0.5;
 
-const isoDate = z.string().refine((value) => {
-  try {
-    parseIsoDate(value);
-    return true;
-  } catch {
-    return false;
-  }
-}, "invalid_date");
+const isoDate = isoDateSchema;
 
 export const eventInputSchema = z.object({
   name: z.string().trim().min(1, "required").max(MAX_EVENT_NAME, "too_long"),
