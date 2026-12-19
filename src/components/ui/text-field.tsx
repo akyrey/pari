@@ -7,12 +7,20 @@ export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   readonly error?: string;
 }
 
-export function TextField({ label, hint, error, id, className, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  hint,
+  error,
+  id,
+  className,
+  "aria-describedby": callerDescribedBy,
+  ...rest
+}: TextFieldProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const hintId = hint ? `${inputId}-hint` : undefined;
   const errorId = error ? `${inputId}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+  const describedBy = [callerDescribedBy, hintId, errorId].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="flex flex-col gap-1">

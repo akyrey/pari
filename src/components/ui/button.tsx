@@ -4,7 +4,7 @@ import { cx } from "./cx";
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50",
+  primary: "bg-brand-600 text-on-brand hover:bg-brand-700 disabled:opacity-50",
   secondary: "border border-line bg-surface text-ink hover:bg-brand-50 disabled:opacity-50",
   danger: "border border-line bg-surface text-owes hover:bg-brand-50 disabled:opacity-50",
   ghost: "text-brand-700 hover:bg-brand-50 disabled:opacity-50",

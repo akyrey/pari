@@ -45,6 +45,18 @@ describe("TextField", () => {
     expect(texts).toEqual(["Numero di persone", "Troppo alto"]);
   });
 
+  it("merges a caller-provided aria-describedby with its own ids", () => {
+    render(
+      <>
+        <p id="extra">Extra</p>
+        <TextField label="Nota" name="note" hint="Facoltativa" aria-describedby="extra" />
+      </>,
+    );
+    const ids = screen.getByLabelText("Nota").getAttribute("aria-describedby")?.split(" ");
+    expect(ids).toHaveLength(2);
+    expect(ids).toContain("extra");
+  });
+
   it("is not marked invalid without an error", () => {
     render(<TextField label="Titolo" name="title" />);
     expect(screen.getByLabelText("Titolo").getAttribute("aria-invalid")).toBeNull();

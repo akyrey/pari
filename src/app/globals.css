@@ -11,6 +11,7 @@
   --color-brand-500: #16a36a;
   --color-brand-600: #0e8656;
   --color-brand-700: #0c6b46;
+  --color-on-brand: #ffffff;
 
   --color-ink: #13201a;
   --color-ink-muted: #4b5a53;
@@ -39,6 +40,10 @@
       --color-line: #2c3833;
       --color-brand-50: #12261c;
       --color-brand-100: #173325;
+      --color-brand-500: #34c486;
+      --color-brand-600: #2fb57b;
+      --color-brand-700: #5fd8a1;
+      --color-on-brand: #06140d;
       --color-owed: #45c98e;
       --color-owes: #f0757b;
       --color-warn: #e7b54f;

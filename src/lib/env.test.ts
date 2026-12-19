@@ -13,6 +13,12 @@ describe("parseEnv", () => {
     expect(env.APP_URL).toBe("http://localhost:3000");
   });
 
+  it("treats empty strings (as copied from .env.example) as unset", () => {
+    const env = parseEnv({ ...base, DATABASE_URL: "", SUPABASE_URL: "", SIGNING_SECRET: "" });
+    expect(env.DATABASE_URL).toBeUndefined();
+    expect(env.SIGNING_SECRET).toBeUndefined();
+  });
+
   it("requires DATABASE_URL when the postgres driver is selected", () => {
     expect(() => parseEnv({ ...base, DATABASE_DRIVER: "postgres" })).toThrow(/DATABASE_URL/);
   });

@@ -1,3 +1,4 @@
+import "server-only";
 import { z } from "zod";
 
 const MIN_SECRET_LENGTH = 32;
@@ -43,7 +44,9 @@ export type Env = z.infer<typeof envSchema>;
 
 /** Validates raw environment variables. Error messages name variables, never values. */
 export function parseEnv(raw: Record<string, string | undefined>): Env {
-  const result = envSchema.safeParse(raw);
+  // Empty assignments (`KEY=` copied from .env.example) mean "unset".
+  const cleaned = Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== ""));
+  const result = envSchema.safeParse(cleaned);
   if (result.success) return result.data;
   const problems = result.error.issues
     .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
