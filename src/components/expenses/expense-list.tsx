@@ -33,7 +33,7 @@ export function ExpenseList({ expenses }: { readonly expenses: readonly ExpenseS
     <>
       <section className="grid grid-cols-2 gap-3" aria-label={t("totalSpent")}>
         <div className="rounded-[var(--radius-card)] bg-brand-600 p-4 text-on-brand shadow-sm">
-          <p className="text-sm opacity-90">{t("totalSpent")}</p>
+          <p className="text-sm">{t("totalSpent")}</p>
           <p className="text-2xl font-bold tabular-nums">{formatCents(total, locale)}</p>
         </div>
         <div className="rounded-[var(--radius-card)] border border-line bg-surface p-4">

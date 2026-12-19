@@ -26,7 +26,6 @@ export function LanguageSwitch({ onBrand = false }: LanguageSwitchProps) {
           type="button"
           lang={locale}
           aria-pressed={locale === current}
-          aria-label={onBrand ? t(locale) : undefined}
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
@@ -39,13 +38,21 @@ export function LanguageSwitch({ onBrand = false }: LanguageSwitchProps) {
             onBrand
               ? locale === current
                 ? "bg-on-brand text-brand-700"
-                : "text-on-brand hover:bg-white/15"
+                : "bg-black/20 text-on-brand hover:bg-black/30"
               : locale === current
                 ? "bg-brand-600 text-on-brand"
                 : "text-brand-700 hover:bg-brand-50",
           )}
         >
-          {onBrand ? locale.toUpperCase() : t(locale)}
+          {onBrand ? (
+            // Visible "EN"; the accessible name ("EN English") still starts with it (WCAG 2.5.3).
+            <>
+              {locale.toUpperCase()}
+              <span className="sr-only"> {t(locale)}</span>
+            </>
+          ) : (
+            t(locale)
+          )}
         </button>
       ))}
     </div>
