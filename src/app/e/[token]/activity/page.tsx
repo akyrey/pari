@@ -5,12 +5,16 @@ import { formatDiffValue } from "@/lib/format/activity-diff";
 import { getDb } from "@/server/db";
 import { loadEventPage } from "@/server/events/context";
 import { listActivity } from "@/server/events/repository";
+import { listDeletedExpenseIds } from "@/server/expenses/repository";
+import { RestoreExpenseButton } from "@/components/expenses/restore-button";
 
 export default async function ActivityPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const { event, participants } = await loadEventPage(token);
-  const [entries, t, format, locale] = await Promise.all([
-    listActivity(await getDb(), event.id),
+  const db = await getDb();
+  const [entries, deletedExpenses, t, format, locale] = await Promise.all([
+    listActivity(db, event.id),
+    listDeletedExpenseIds(db, event.id),
     getTranslations("activity"),
     getFormatter(),
     getLocale(),
@@ -51,6 +55,11 @@ export default async function ActivityPage({ params }: { params: Promise<{ token
                   })}
                 </ul>
               )}
+              {entry.action === "delete" &&
+                entry.entityType === "expense" &&
+                deletedExpenses.has(entry.entityId) && (
+                  <RestoreExpenseButton expenseId={entry.entityId} />
+                )}
               <time dateTime={entry.createdAt.toISOString()} className="text-xs text-ink-muted">
                 {format.relativeTime(entry.createdAt)}
               </time>

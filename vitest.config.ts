@@ -17,7 +17,16 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/**/*.test.{ts,tsx}", "src/app/**", "src/**/*.d.ts"],
+      // Feature components and routes are exercised by Playwright E2E (see DECISIONS D11);
+      // unit coverage targets logic, data access and UI primitives.
+      exclude: [
+        "src/**/*.test.{ts,tsx}",
+        "src/app/**",
+        "src/**/*.d.ts",
+        "src/components/{event,expenses,families,home}/**/*.tsx",
+        "src/db/schema.ts",
+        "src/test/**",
+      ],
       thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },
     },
   },

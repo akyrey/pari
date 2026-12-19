@@ -1,11 +1,53 @@
-import { getTranslations } from "next-intl/server";
-import { Card } from "@/components/ui/card";
+import { ExpenseList, type ExpenseSummary } from "@/components/expenses/expense-list";
+import { UndoToast } from "@/components/expenses/undo-toast";
+import { computeShares } from "@/lib/money/shares";
+import type { Participant } from "@/lib/money/types";
+import { getDb } from "@/server/db";
+import { loadEventPage } from "@/server/events/context";
+import { getExpense, listExpenses } from "@/server/expenses/repository";
+import { logError } from "@/server/log";
 
-export default async function ExpensesPage() {
-  const t = await getTranslations("event");
+function safeShares(
+  record: Awaited<ReturnType<typeof listExpenses>>[number],
+  participants: readonly Participant[],
+) {
+  try {
+    return Object.fromEntries(computeShares(record.expense, participants));
+  } catch (error) {
+    logError("stored expense could not be computed", error, { expenseId: record.expense.id });
+    return null;
+  }
+}
+
+export default async function ExpensesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ deleted?: string }>;
+}) {
+  const [{ token }, { deleted }] = await Promise.all([params, searchParams]);
+  const { event, participants } = await loadEventPage(token);
+  const db = await getDb();
+  const [records, deletedRecord] = await Promise.all([
+    listExpenses(db, event.id),
+    deleted ? getExpense(db, event.id, deleted) : Promise.resolve(null),
+  ]);
+  const summaries: ExpenseSummary[] = records.map((record) => ({
+    id: record.expense.id,
+    title: record.expense.title,
+    date: record.date,
+    totalCents: record.expense.totalCents,
+    splitMode: record.expense.splitMode,
+    payerIds: record.expense.payers.map((p) => p.participantId),
+    shares: safeShares(record, participants),
+  }));
   return (
-    <Card>
-      <p className="text-ink-muted">{t("expensesComingSoon")}</p>
-    </Card>
+    <>
+      <ExpenseList expenses={summaries} />
+      {deletedRecord?.deletedAt && (
+        <UndoToast expenseId={deletedRecord.expense.id} title={deletedRecord.expense.title} />
+      )}
+    </>
   );
 }

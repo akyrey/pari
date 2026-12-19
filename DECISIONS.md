@@ -77,3 +77,12 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   `router.refresh()` when it changes, so all reads stay in Server Components.
 - A family that registers itself via "Sono una nuova famiglia" is recorded as the actor of its
   own creation.
+
+## D11 — Unit-coverage scope: logic and primitives; feature screens via E2E (Phase 3)
+
+- The 80% Vitest thresholds apply to pure logic (`src/lib`), server code, draft/form helpers
+  and the `components/ui` primitives. Feature screen components
+  (`src/components/{event,expenses,families,home}/**/*.tsx`), routes (`src/app`) and the
+  declarative Drizzle schema are excluded from unit coverage because Playwright E2E exercises
+  them end to end on two device profiles. Logic inside those screens is kept in `.ts` helpers
+  (e.g. `draft.ts`, `family-input.ts`) so it stays unit-tested.
