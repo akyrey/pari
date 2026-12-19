@@ -21,6 +21,7 @@ export default defineConfig({
       DATABASE_DRIVER: "pglite",
       PGLITE_DATA_DIR: "memory://",
       STORAGE_DRIVER: "local",
+      RATE_LIMIT_SCALE: "100",
       LOCAL_STORAGE_DIR: ".data/e2e-storage",
       APP_URL: `http://localhost:${PORT}`,
       // Throwaway test-only values: production mode requires these secrets to be present.

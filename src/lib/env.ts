@@ -21,6 +21,8 @@ const envSchema = z
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
     SIGNING_SECRET: secret.optional(),
     CRON_SECRET: secret.optional(),
+    /** Multiplies every rate limit (E2E suites share one address). Keep 1 in production. */
+    RATE_LIMIT_SCALE: z.coerce.number().int().min(1).max(1000).default(1),
     TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
   })

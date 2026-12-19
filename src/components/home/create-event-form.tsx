@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { createEventAction } from "@/app/actions/events";
+import { Turnstile, TURNSTILE_SITE_KEY } from "./turnstile";
 import {
   FamilyFields,
   profileToDraft,
@@ -39,12 +40,20 @@ function CreateEventFormInner() {
   const hasFamilyErrors = Object.keys(fieldErrors ?? {}).some((key) => key.startsWith("family."));
   const showFamilyFields = editingFamily || hasFamilyErrors || !family.name.trim();
   const [formError, setFormError] = useState<string>();
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const awaitingCaptcha = TURNSTILE_SITE_KEY !== "" && captchaToken === null;
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     startTransition(async () => {
-      const result = await createEventAction({ name, date, family: toFamilyInput(family) });
+      const result = await createEventAction(
+        { name, date, family: toFamilyInput(family) },
+        captchaToken ?? "",
+      ).catch(() => ({ ok: false as const, error: "network", fieldErrors: undefined }));
       if (!result.ok) {
+        // Turnstile tokens are single-use: get a fresh one for the next attempt.
+        setCaptchaReset((n) => n + 1);
         setFieldErrors(result.fieldErrors);
         setFormError(errorMessage(result.error));
         return;
@@ -124,7 +133,8 @@ function CreateEventFormInner() {
           {formError}
         </p>
       )}
-      <Button type="submit" block disabled={pending}>
+      <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />
+      <Button type="submit" block disabled={pending || awaitingCaptcha}>
         {pending ? t("creating") : t("create")}
       </Button>
     </form>

@@ -132,5 +132,8 @@ test("signed file URLs and the cleanup cron refuse unauthenticated calls", async
     headers: { Authorization: "Bearer e2e-cron-secret-not-for-production-use-0000" },
   });
   expect(ok.status()).toBe(200);
-  expect(await ok.json()).toEqual({ purged: expect.any(Number) });
+  expect(await ok.json()).toEqual({
+    purged: expect.any(Number),
+    rateLimitRows: expect.any(Number),
+  });
 });

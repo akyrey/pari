@@ -208,3 +208,29 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   - Still open: Supabase read URLs differ on every refresh, so images re-download after another
     family's edit (acceptable at our scale). Receipt deletion uses `window.confirm`, like the
     editor's leave guard.
+
+## D17 — Public hardening (Phase 6)
+
+- **Rate limits:** fixed one-minute or one-hour windows in the existing `rate_limits` table,
+  using an atomic upsert per request.
+  - **Key:** a keyed HMAC of the client IP plus the bucket name. IPs are never stored.
+  - **Buckets (SPEC §8.1):** creation 10 per hour, writes 120 per minute (every server action),
+    attachment uploads 30 per hour, unknown-token lookups 60 per minute.
+  - **Lookups:** only misses are counted, so polling a real event is never throttled. A client
+    over the limit is refused before the database lookup.
+  - **Client IP:** `x-forwarded-for`, which Vercel overwrites. Rows older than a day are pruned
+    by the daily cron.
+  - **`RATE_LIMIT_SCALE`:** a bounded multiplier (1–1000). E2E runs use 100 because all tests
+    share one address; production keeps 1.
+- **Turnstile:** checked on the server on event creation. It fails closed on errors and has a
+  5-second timeout. It is active only when `TURNSTILE_SECRET_KEY` and
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` are set (owner provisioning), so development and E2E run
+  without it. The widget uses `appearance: interaction-only` and gets a fresh token after every
+  failed attempt.
+- **CSP (closes D9):** `src/proxy.ts` sets a per-request nonce policy on pages, with
+  `script-src 'self' 'nonce-…' 'strict-dynamic'` and no `'unsafe-inline'`. Next.js applies the
+  nonce to its own scripts; every page is already dynamic because the locale is read from a
+  cookie.
+  - JSON API routes get `default-src 'none'`.
+  - Signed file responses get no CSP, so browser PDF viewers still work; they rely on
+    `nosniff` plus a sniffed allow-listed type.

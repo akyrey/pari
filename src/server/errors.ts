@@ -5,7 +5,9 @@ export type DomainErrorCode =
   | "event_readonly"
   | "participant_in_use"
   | "conflict"
-  | "invalid_input";
+  | "invalid_input"
+  | "rate_limited"
+  | "verification_failed";
 
 /** An expected, user-facing failure of a domain operation. `code` maps to a translated message. */
 export class DomainError extends Error {

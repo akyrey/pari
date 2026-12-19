@@ -149,7 +149,9 @@
     "upload_rejected": "Il file caricato non è valido",
     "upload_failed": "Caricamento non riuscito. Riprova.",
     "too_many_attachments": "Al massimo 5 allegati per spesa",
-    "storage_full": "Spazio per le ricevute dell'evento esaurito (100 MB)"
+    "storage_full": "Spazio per le ricevute dell'evento esaurito (100 MB)",
+    "rate_limited": "Troppe richieste in poco tempo. Aspetta un minuto e riprova.",
+    "verification_failed": "Verifica anti-spam non riuscita. Riprova."
   },
   "expenses": {
     "new": "Nuova spesa",

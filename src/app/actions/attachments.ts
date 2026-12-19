@@ -15,8 +15,8 @@ import type { UploadTarget } from "@/server/storage/types";
 
 const attachmentId = z.uuid();
 
-async function context(token: unknown, actor: unknown) {
-  const event = await requireEvent(token);
+async function context(token: unknown, actor: unknown, extraLimits: "upload"[] = []) {
+  const event = await requireEvent(token, extraLimits);
   return { db: await getDb(), ctx: { eventId: event.id, actorParticipantId: actorFrom(actor) } };
 }
 
@@ -27,7 +27,7 @@ export async function requestUploadAction(
   input: unknown,
 ): Promise<ActionResult<{ attachmentId: string; upload: UploadTarget }>> {
   return runAction(async () => {
-    const { db, ctx } = await context(token, actor);
+    const { db, ctx } = await context(token, actor, ["upload"]);
     return requestUpload(db, getStorage(), ctx, uploadRequestSchema.parse(input));
   });
 }

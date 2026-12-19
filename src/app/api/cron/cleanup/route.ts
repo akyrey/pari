@@ -4,6 +4,7 @@ import { purgeAttachments } from "@/server/attachments/repository";
 import { getDb } from "@/server/db";
 import { env } from "@/lib/env";
 import { logError } from "@/server/log";
+import { pruneRateLimits } from "@/server/rate-limit";
 import { getStorage } from "@/server/storage";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +21,13 @@ function authorized(request: Request): boolean {
 async function handle(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: "forbidden" }, { status: 401 });
   try {
-    const purged = await purgeAttachments(await getDb(), getStorage());
-    return NextResponse.json({ purged }, { headers: { "Cache-Control": "no-store" } });
+    const db = await getDb();
+    const purged = await purgeAttachments(db, getStorage());
+    const rateLimitRows = await pruneRateLimits(db);
+    return NextResponse.json(
+      { purged, rateLimitRows },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (cause) {
     logError("attachment cleanup failed", cause);
     return NextResponse.json({ error: "unexpected" }, { status: 500 });

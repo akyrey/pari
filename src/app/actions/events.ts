@@ -14,13 +14,34 @@ import {
 } from "@/server/events/repository";
 import { eventInputSchema, familyInputSchema } from "@/server/events/schemas";
 import { DomainError } from "@/server/errors";
+import { consumeLimits } from "@/server/request-guard";
+import { clientAddress } from "@/server/client-address";
+import { verifyTurnstile } from "@/server/turnstile";
+import { env } from "@/lib/env";
+import { headers } from "next/headers";
 
 const createEventSchema = eventInputSchema.extend({ family: familyInputSchema });
 
-export async function createEventAction(input: unknown): Promise<ActionResult<{ token: string }>> {
+/** Turnstile check on event creation (SPEC §8.1); off when no secret key is configured. */
+async function assertHuman(captchaToken: unknown): Promise<void> {
+  const secret = env().TURNSTILE_SECRET_KEY;
+  if (!secret) return;
+  const token = typeof captchaToken === "string" ? captchaToken : "";
+  if (!(await verifyTurnstile(token, clientAddress(await headers()), secret))) {
+    throw new DomainError("verification_failed", "turnstile rejected");
+  }
+}
+
+export async function createEventAction(
+  input: unknown,
+  captchaToken: unknown = "",
+): Promise<ActionResult<{ token: string }>> {
   return runAction(async () => {
     const parsed = createEventSchema.parse(input);
-    const { token } = await createEvent(await getDb(), parsed);
+    const db = await getDb();
+    await consumeLimits(db, ["create", "write"]);
+    await assertHuman(captchaToken);
+    const { token } = await createEvent(db, parsed);
     return { token };
   });
 }
