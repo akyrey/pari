@@ -8,6 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: t("name"), template: `%s · ${t("name")}` },
     description: t("tagline"),
+    appleWebApp: { capable: true, title: t("name"), statusBarStyle: "default" },
   };
 }
 

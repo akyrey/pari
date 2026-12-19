@@ -124,7 +124,8 @@ export async function recordPayment(
         createdBy: createdBy && (await isLive(tx, ctx.eventId, createdBy)) ? createdBy : null,
       })
       .returning({ id: payments.id });
-    const id = row!.id;
+    if (!row) throw new Error("payment insert returned no row");
+    const id = row.id;
     const settled = await settleIfBalanced(tx, ctx.eventId);
     return {
       result: { id, settled },
@@ -164,7 +165,7 @@ export async function removePayment(db: Database, ctx: WriteContext, id: string)
     await tx
       .update(payments)
       .set({ deletedAt: sql`now()` })
-      .where(eq(payments.id, id));
+      .where(and(eq(payments.id, id), eq(payments.eventId, ctx.eventId)));
     return {
       result: undefined,
       log: [{ action: "delete", entityType: "payment", entityId: id, diff: { ...current } }],
@@ -182,7 +183,10 @@ export async function reopenEvent(db: Database, ctx: WriteContext): Promise<void
         .select({ status: events.status })
         .from(events)
         .where(eq(events.id, ctx.eventId));
-      if (event?.status !== "settled") return { result: undefined, log: [] };
+      if (event?.status === "open") return { result: undefined, log: [] };
+      if (event?.status !== "settled") {
+        throw new DomainError("conflict", "only a settled event can be reopened");
+      }
       await tx.update(events).set({ status: "open" }).where(eq(events.id, ctx.eventId));
       return {
         result: undefined,

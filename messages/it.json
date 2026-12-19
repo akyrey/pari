@@ -238,7 +238,7 @@
     "unmarkPaid": "Segna {from} → {to} come non pagato",
     "planChanged": "Il piano è cambiato nel frattempo: ecco quello aggiornato.",
     "settledTitle": "Conti chiusi",
-    "settledBody": "Tutti i saldi sono a zero. L'evento è in sola lettura.",
+    "settledBody": "Tutti i saldi sono a zero. L'evento è in sola lettura: riaprilo per modificare spese o pagamenti.",
     "reopen": "Riapri",
     "breakdownTitle": "Dettaglio per famiglia",
     "breakdownPaid": "pagato {amount}",
@@ -247,6 +247,15 @@
     "breakdownReceived": "Ricevuto da {name}",
     "breakdownEmpty": "Nessuna spesa per questa famiglia.",
     "perHead": "a testa ×{weight}",
-    "perFamily": "per famiglia"
+    "perFamily": "per famiglia",
+    "showLink": "Mostra pulsante",
+    "qrFailed": "Impossibile creare il QR: usa \"Mostra pulsante\" o copia il messaggio.",
+    "markPaid": "Segna come pagato: {from} → {to}, {amount}",
+    "paidHelp": "Spunta quando il pagamento è fatto: vale per tutti.",
+    "announcePaid": "Pagamento {from} → {to} registrato.",
+    "announceUnpaid": "Pagamento annullato: il piano è aggiornato.",
+    "announceReopened": "Evento riaperto: ora puoi modificarlo.",
+    "announceSettled": "Conti chiusi: tutti i saldi sono a zero.",
+    "reopenHint": "Riapri per modificare spese o pagamenti."
   }
 }

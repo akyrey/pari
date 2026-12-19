@@ -56,4 +56,10 @@ describe("toTransferViews", () => {
     );
     expect(views).toEqual([]);
   });
+
+  it("treats a malformed stored Satispay ID as missing instead of crashing", () => {
+    const broken = families.map((f) => (f.id === R ? { ...f, satispayId: "bad id!" } : f));
+    const [first] = toTransferViews(plan, broken, B, event, "it");
+    expect(first?.payLink).toBeNull();
+  });
 });

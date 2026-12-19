@@ -3,7 +3,13 @@ import type { Locale } from "@/i18n/locale";
 import { buildSettleMessage } from "@/lib/format/settle-message";
 import type { Cents } from "@/lib/money/cents";
 import type { Transfer } from "@/lib/money/types";
-import { buildSatispayLink } from "@/lib/payments/satispay";
+import { buildSatispayLink, isSatispayId } from "@/lib/payments/satispay";
+
+/** A malformed stored ID is treated as missing so one bad row cannot break the page. */
+function safePayLink(satispayId: string | null, amountCents: Cents): string | null {
+  if (!satispayId || !isSatispayId(satispayId)) return null;
+  return buildSatispayLink(satispayId, amountCents);
+}
 
 export interface TransferView {
   readonly key: string;
@@ -30,7 +36,7 @@ export function toTransferViews(
     const to = byId.get(transfer.toParticipantId);
     if (!from || !to) return [];
     const role = meId === from.id ? "payer" : meId === to.id ? "payee" : "other";
-    const payLink = to.satispayId ? buildSatispayLink(to.satispayId, transfer.amountCents) : null;
+    const payLink = safePayLink(to.satispayId, transfer.amountCents);
     const message = buildSettleMessage({
       locale,
       eventName: event.name,

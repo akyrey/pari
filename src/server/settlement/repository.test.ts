@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { DatabaseHandle } from "@/db/client";
+import { eq } from "drizzle-orm";
+import { events } from "@/db/schema";
 import { createTestDatabase } from "@/test/db";
 import {
   addParticipant,
@@ -181,6 +183,39 @@ describe("settlement repository", () => {
     await expect(removeParticipant(handle.db, ctx, verdi)).rejects.toMatchObject({
       code: "participant_in_use",
     });
+  });
+
+  it("lets a family be removed once its only payment was unticked", async () => {
+    const { ctx, rossi, bianchi, expenseId } = await setup();
+    const { id: verdi } = await addParticipant(handle.db, ctx, {
+      name: "Verdi",
+      weight: 1,
+      satispayId: null,
+    });
+    const dinner = (included: string[]) => ({
+      title: "Cena",
+      date: "2026-12-14",
+      payers: [{ participantId: rossi, amountCents: 6000 }],
+      splitMode: "equal" as const,
+      totalCents: 6000,
+      basis: "per_family" as const,
+      included,
+    });
+    await updateExpense(handle.db, ctx, expenseId, 1, dinner([rossi, bianchi, verdi]));
+    const { id } = await recordPayment(handle.db, ctx, {
+      fromParticipantId: verdi,
+      toParticipantId: rossi,
+      amountCents: 2000,
+    });
+    await removePayment(handle.db, ctx, id);
+    await updateExpense(handle.db, ctx, expenseId, 2, dinner([rossi, bianchi]));
+    await expect(removeParticipant(handle.db, ctx, verdi)).resolves.toBeUndefined();
+  });
+
+  it("refuses to reopen an archived event", async () => {
+    const { ctx, eventId } = await setup();
+    await handle.db.update(events).set({ status: "archived" }).where(eq(events.id, eventId));
+    await expect(reopenEvent(handle.db, ctx)).rejects.toMatchObject({ code: "conflict" });
   });
 
   it("does not touch payments of another event", async () => {

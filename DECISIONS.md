@@ -108,8 +108,17 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   expenses never settles the event by itself, which would be surprising mid-edit. Unticking a
   payment needs **Riapri** first, because settled events are read-only.
 - **Copy amount** copies a bare amount (`42,50`), ready to paste into a payment app.
-- **Phone or desktop** is decided by `(pointer: coarse)`. Phones get the Satispay button; other
-  devices get the QR code. Both can switch with "Mostra/Nascondi QR". The SSR default is
-  "phone", the main audience.
+- **Phone or desktop** is decided by `(pointer: coarse)` after mount, with a placeholder of the
+  same height before that. Phones get the Satispay button and other devices get the QR code.
+  Either can switch to the other mode.
 - The Satispay button appears for everyone except the recipient. The recipient gets the
   "Copia messaggio" reminder, or a prompt to add their Satispay link.
+
+## D14 — PWA without a service worker for now (Phase 4)
+
+- The web manifest (standalone display, 192/512 and maskable icons) and an Apple touch icon
+  make Pari installable on Android and iOS. Current Chrome no longer needs a fetch handler to
+  offer installation. The app-shell service worker in SPEC §7.1 is deferred to Phase 6, where it
+  will be built together with the nonce CSP so its caching rules and the security headers are
+  designed together. Icons are generated from `src/app/icon.svg` by `scripts/icons.ts`, which
+  uses Playwright's Chromium and adds no image dependencies.

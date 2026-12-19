@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { EventParticipant } from "@/components/event/event-context";
 import type { Locale } from "@/i18n/locale";
+import { ChevronRightIcon } from "@/components/ui/icons";
 import { formatCents } from "@/lib/format/money-format";
 import type { ExpenseExplanation, Explanation } from "@/lib/money/explain";
 
@@ -17,6 +18,12 @@ export function Breakdown({ explanations, participants, meId }: BreakdownProps) 
   const t = useTranslations("settlement");
   const locale = useLocale() as Locale;
   const names = new Map(participants.map((p) => [p.id, p.name]));
+  const balanceText = (cents: number) => {
+    const amount = formatCents(Math.abs(cents), locale);
+    if (cents > 0) return t("balanceOwed", { amount });
+    if (cents < 0) return t("balanceOwes", { amount });
+    return t("balanceEven");
+  };
 
   return (
     <section className="flex flex-col gap-2" aria-labelledby="breakdown-heading">
@@ -29,10 +36,14 @@ export function Breakdown({ explanations, participants, meId }: BreakdownProps) 
           open={explanation.participantId === meId}
           className="group rounded-[var(--radius-control)] border border-line bg-surface"
         >
-          <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold">
-            <span>{names.get(explanation.participantId)}</span>
-            <span className="tabular-nums text-ink-muted">
-              {formatCents(explanation.balanceCents, locale)}
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
+            <ChevronRightIcon
+              size={20}
+              className="shrink-0 transition-transform group-open:rotate-90"
+            />
+            <span className="flex-1">{names.get(explanation.participantId)}</span>
+            <span className="text-sm font-medium tabular-nums text-ink-muted">
+              {balanceText(explanation.balanceCents)}
             </span>
           </summary>
           <div className="flex flex-col gap-3 border-t border-line px-4 py-3 text-sm">
@@ -45,13 +56,13 @@ export function Breakdown({ explanations, participants, meId }: BreakdownProps) 
             {explanation.paymentsSent.map((p) => (
               <p key={p.paymentId} className="flex justify-between">
                 <span>{t("breakdownSent", { name: names.get(p.counterpartId) ?? "?" })}</span>
-                <span className="tabular-nums">+{formatCents(p.amountCents, locale)}</span>
+                <span className="tabular-nums">{formatCents(p.amountCents, locale)}</span>
               </p>
             ))}
             {explanation.paymentsReceived.map((p) => (
               <p key={p.paymentId} className="flex justify-between">
                 <span>{t("breakdownReceived", { name: names.get(p.counterpartId) ?? "?" })}</span>
-                <span className="tabular-nums">−{formatCents(p.amountCents, locale)}</span>
+                <span className="tabular-nums">{formatCents(p.amountCents, locale)}</span>
               </p>
             ))}
           </div>

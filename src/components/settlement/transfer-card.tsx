@@ -14,6 +14,8 @@ interface TransferCardProps {
   readonly transfer: TransferView;
   readonly token: string;
   readonly readOnly: boolean;
+  /** Another settlement action is running: stay focusable but ignore input. */
+  readonly busy: boolean;
   readonly pending: boolean;
   readonly copyState: CopyState;
   readonly onCopy: (key: string, text: string) => void;
@@ -24,6 +26,7 @@ export function TransferCard({
   transfer,
   token,
   readOnly,
+  busy,
   pending,
   copyState,
   onCopy,
@@ -93,13 +96,21 @@ export function TransferCard({
         <input
           type="checkbox"
           checked={pending}
-          disabled={readOnly || pending}
-          onChange={() => onPaid(transfer)}
+          disabled={readOnly}
+          aria-disabled={busy || undefined}
+          aria-busy={pending || undefined}
+          aria-label={t("markPaid", { from: transfer.from.name, to: transfer.to.name, amount })}
+          aria-describedby={`${transfer.key}-paid-help`}
+          onChange={() => {
+            if (!busy) onPaid(transfer);
+          }}
           className="size-6 accent-brand-600"
         />
-        <span className="font-semibold">{t("paid")}</span>
-        <span className="sr-only">
-          {t("transferLabel", { from: transfer.from.name, to: transfer.to.name })} {amount}
+        <span aria-hidden="true" className="font-semibold">
+          {t("paid")}
+        </span>
+        <span id={`${transfer.key}-paid-help`} className="text-xs text-ink-muted">
+          {t("paidHelp")}
         </span>
       </label>
     </Card>

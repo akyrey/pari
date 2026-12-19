@@ -238,7 +238,7 @@
     "unmarkPaid": "Mark {from} → {to} as not paid",
     "planChanged": "The plan changed in the meantime: here is the updated one.",
     "settledTitle": "All settled",
-    "settledBody": "Every balance is zero. The event is read-only.",
+    "settledBody": "Every balance is zero. The event is read-only: reopen it to change expenses or payments.",
     "reopen": "Reopen",
     "breakdownTitle": "Breakdown by family",
     "breakdownPaid": "paid {amount}",
@@ -247,6 +247,15 @@
     "breakdownReceived": "Received from {name}",
     "breakdownEmpty": "No expenses for this family.",
     "perHead": "per head ×{weight}",
-    "perFamily": "per family"
+    "perFamily": "per family",
+    "showLink": "Show button",
+    "qrFailed": "Could not create the QR code: use \"Show button\" or copy the message.",
+    "markPaid": "Mark as paid: {from} → {to}, {amount}",
+    "paidHelp": "Tick once the payment is made: it counts for everyone.",
+    "announcePaid": "Payment {from} → {to} recorded.",
+    "announceUnpaid": "Payment removed: the plan is updated.",
+    "announceReopened": "Event reopened: you can edit it again.",
+    "announceSettled": "All settled: every balance is zero.",
+    "reopenHint": "Reopen to change expenses or payments."
   }
 }

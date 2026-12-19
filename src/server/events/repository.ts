@@ -78,8 +78,15 @@ async function isParticipantReferenced(tx: Executor, participantId: string): Pro
     tx
       .select({ id: payments.id })
       .from(payments)
+      // Unticked payments are gone for good (no restore), so only live ones count.
       .where(
-        or(eq(payments.fromParticipant, participantId), eq(payments.toParticipant, participantId)),
+        and(
+          isNull(payments.deletedAt),
+          or(
+            eq(payments.fromParticipant, participantId),
+            eq(payments.toParticipant, participantId),
+          ),
+        ),
       )
       .limit(1),
   ]);

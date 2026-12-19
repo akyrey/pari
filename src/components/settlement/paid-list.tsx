@@ -16,11 +16,19 @@ interface PaidListProps {
   readonly payments: readonly PaidPayment[];
   readonly participants: readonly EventParticipant[];
   readonly readOnly: boolean;
+  readonly busy: boolean;
   readonly pendingId: string | null;
   readonly onUnmark: (id: string) => void;
 }
 
-export function PaidList({ payments, participants, readOnly, pendingId, onUnmark }: PaidListProps) {
+export function PaidList({
+  payments,
+  participants,
+  readOnly,
+  busy,
+  pendingId,
+  onUnmark,
+}: PaidListProps) {
   const t = useTranslations("settlement");
   const locale = useLocale() as Locale;
   const names = new Map(participants.map((p) => [p.id, p.name]));
@@ -41,9 +49,12 @@ export function PaidList({ payments, participants, readOnly, pendingId, onUnmark
                 <input
                   type="checkbox"
                   checked={pendingId !== payment.id}
-                  disabled={readOnly || pendingId !== null}
+                  disabled={readOnly}
+                  aria-disabled={busy || undefined}
                   aria-label={t("unmarkPaid", { from, to })}
-                  onChange={() => onUnmark(payment.id)}
+                  onChange={() => {
+                    if (!busy) onUnmark(payment.id);
+                  }}
                   className="size-6 accent-brand-600"
                 />
                 <span className="flex-1 text-ink-muted line-through decoration-ink-muted/50">

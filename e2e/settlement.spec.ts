@@ -34,16 +34,17 @@ test("settle an event with Pagato, reopen after an edit, and get a refund plan",
     ).toBeVisible();
   }
 
-  await bianchi.getByRole("checkbox", { name: /Pagato/ }).check();
-  await expect(bianchi.getByText("Conti chiusi")).toBeVisible();
+  await bianchi.getByRole("checkbox", { name: /Segna come pagato/ }).check();
+  await expect(bianchi.getByText("Conti chiusi", { exact: true })).toBeVisible();
+  await expect(bianchi.getByText("Conti chiusi: tutti i saldi sono a zero.")).toBeAttached();
   await expect(bianchi.getByText("Nessun pagamento da fare")).toBeVisible();
   await expect(bianchi.getByRole("checkbox", { name: /come non pagato/ })).toBeDisabled();
 
   // Rossi sees the settled event, reopens it and lowers the total: Rossi now owes a refund.
   await page.goto(`${url}/balances`);
-  await expect(page.getByText("Conti chiusi")).toBeVisible();
+  await expect(page.getByText("Conti chiusi", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Riapri" }).click();
-  await expect(page.getByText("Conti chiusi")).toHaveCount(0);
+  await expect(page.getByText("Conti chiusi", { exact: true })).toHaveCount(0);
   await page.goto(url);
   await page.getByRole("link", { name: /Pizzeria/ }).click();
   await page.getByLabel("Totale", { exact: true }).fill("40");

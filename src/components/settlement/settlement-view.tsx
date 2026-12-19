@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import {
   recordPaymentAction,
   removePaymentAction,
@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { useCopy } from "@/components/ui/use-copy";
 import { useErrorMessage } from "@/components/ui/use-error-message";
 import type { Locale } from "@/i18n/locale";
+import type { ActionResult } from "@/server/action-result";
 import type { Explanation } from "@/lib/money/explain";
 import type { Transfer } from "@/lib/money/types";
 import { BalancesList } from "./balances-list";
@@ -30,8 +31,16 @@ export interface SettlementData {
   readonly hasExpenses: boolean;
 }
 
-type Pending =
-  { readonly kind: "pay"; readonly key: string } | { readonly kind: "unmark"; readonly id: string };
+type Target =
+  | { readonly kind: "pay"; readonly key: string }
+  | { readonly kind: "unmark"; readonly id: string }
+  | { readonly kind: "reopen" };
+
+/** A pending action stays pending until fresh server data replaces the data it started from. */
+interface Pending {
+  readonly target: Target;
+  readonly data: SettlementData;
+}
 
 export function SettlementView({ data }: { readonly data: SettlementData }) {
   const t = useTranslations("settlement");
@@ -40,41 +49,64 @@ export function SettlementView({ data }: { readonly data: SettlementData }) {
   const router = useRouter();
   const { token, event, participants, me, readOnly } = useEvent();
   const { state: copyState, copy } = useCopy();
-  const [pending, setPending] = useState<Pending | null>(null);
-  const [notice, setNotice] = useState<{ text: string; alert: boolean } | null>(null);
+  const [pendingState, setPending] = useState<Pending | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const planHeading = useRef<HTMLHeadingElement>(null);
+  const pending = pendingState?.data === data ? pendingState.target : null;
   const meId = me?.id ?? null;
   const transfers = toTransferViews(data.plan, participants, meId, event, locale);
 
-  const run = (next: Pending, action: () => Promise<{ ok: boolean; error?: string } | null>) => {
-    setPending(next);
-    setNotice(null);
+  const run = <T,>(
+    target: Target,
+    action: () => Promise<ActionResult<T>>,
+    onSuccess: (value: T) => string,
+  ) => {
+    if (pending) return;
+    setPending({ target, data });
+    setError(null);
     startTransition(async () => {
       const result = await action().catch(() => null);
-      setPending(null);
-      if (!result) {
-        setNotice({ text: errorMessage("network") ?? "", alert: true });
+      if (!result || !result.ok) {
+        setPending(null);
+        const code = result?.error ?? "network";
+        setError(code === "conflict" ? t("planChanged") : (errorMessage(code) ?? null));
+        if (code === "conflict") router.refresh();
         return;
       }
-      if (!result.ok) {
-        const text = result.error === "conflict" ? t("planChanged") : errorMessage(result.error);
-        setNotice({ text: text ?? "", alert: result.error !== "conflict" });
-      }
+      setAnnouncement(onSuccess(result.data));
+      planHeading.current?.focus();
       router.refresh();
     });
   };
 
   const markPaid = (transfer: TransferView) =>
-    run({ kind: "pay", key: transfer.key }, () =>
-      recordPaymentAction(token, meId, {
-        fromParticipantId: transfer.from.id,
-        toParticipantId: transfer.to.id,
-        amountCents: transfer.amountCents,
-      }),
+    run(
+      { kind: "pay", key: transfer.key },
+      () =>
+        recordPaymentAction(token, meId, {
+          fromParticipantId: transfer.from.id,
+          toParticipantId: transfer.to.id,
+          amountCents: transfer.amountCents,
+        }),
+      ({ settled }) =>
+        settled
+          ? t("announceSettled")
+          : t("announcePaid", { from: transfer.from.name, to: transfer.to.name }),
     );
   const unmark = (id: string) =>
-    run({ kind: "unmark", id }, () => removePaymentAction(token, meId, id));
-  const reopen = () => run({ kind: "unmark", id: "reopen" }, () => reopenEventAction(token, meId));
+    run(
+      { kind: "unmark", id },
+      () => removePaymentAction(token, meId, id),
+      () => t("announceUnpaid"),
+    );
+  const reopen = () =>
+    run(
+      { kind: "reopen" },
+      () => reopenEventAction(token, meId),
+      () => t("announceReopened"),
+    );
 
   if (!data.hasExpenses) {
     return (
@@ -86,13 +118,27 @@ export function SettlementView({ data }: { readonly data: SettlementData }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+      {error && (
+        <p role="alert" className="text-sm font-medium text-owes">
+          {error}
+        </p>
+      )}
+
       {event.status === "settled" && (
-        <Card className="flex items-center gap-3 border-brand-500 bg-brand-50">
-          <div className="flex-1">
+        <Card className="flex flex-col gap-3 border-brand-500 bg-brand-50">
+          <div>
             <p className="font-bold">{t("settledTitle")}</p>
             <p className="text-sm text-ink-muted">{t("settledBody")}</p>
           </div>
-          <Button variant="secondary" onClick={reopen} disabled={pending !== null}>
+          <Button
+            variant="secondary"
+            onClick={reopen}
+            aria-disabled={pending !== null}
+            aria-busy={pending?.kind === "reopen"}
+          >
             {t("reopen")}
           </Button>
         </Card>
@@ -107,21 +153,16 @@ export function SettlementView({ data }: { readonly data: SettlementData }) {
 
       <section className="flex flex-col gap-3" aria-labelledby="plan-heading">
         <div>
-          <h2 id="plan-heading" className="text-lg font-bold">
+          <h2
+            id="plan-heading"
+            ref={planHeading}
+            tabIndex={-1}
+            className="text-lg font-bold outline-none"
+          >
             {t("planTitle")}
           </h2>
           <p className="text-sm text-ink-muted">{t("planHint")}</p>
         </div>
-        {notice && (
-          <p
-            role={notice.alert ? "alert" : "status"}
-            className={
-              notice.alert ? "text-sm font-medium text-owes" : "text-sm font-medium text-warn"
-            }
-          >
-            {notice.text}
-          </p>
-        )}
         {transfers.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-line p-4 text-center text-ink-muted">
             {t("planEmpty")}
@@ -132,7 +173,8 @@ export function SettlementView({ data }: { readonly data: SettlementData }) {
               key={transfer.key}
               transfer={transfer}
               token={token}
-              readOnly={readOnly || pending !== null}
+              readOnly={readOnly}
+              busy={pending !== null}
               pending={pending?.kind === "pay" && pending.key === transfer.key}
               copyState={copyState}
               onCopy={(key, text) => void copy(key, text)}
@@ -146,7 +188,8 @@ export function SettlementView({ data }: { readonly data: SettlementData }) {
         payments={data.payments}
         participants={participants}
         readOnly={readOnly}
-        pendingId={pending?.kind === "unmark" ? pending.id : pending ? "busy" : null}
+        busy={pending !== null}
+        pendingId={pending?.kind === "unmark" ? pending.id : null}
         onUnmark={unmark}
       />
 
