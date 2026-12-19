@@ -92,3 +92,56 @@ test("phase 3: expenses", async ({ page, browser }) => {
   await expect(page.getByRole("link", { name: /Benzina/ })).toBeVisible();
   await shot(page, "phase3-expense-list");
 });
+
+test("phase 4: settlement", async ({ page, browser }) => {
+  const url = await createEvent(page, "Weekend al lago", "Rossi");
+  const bianchi = await joinAs(browser, url, "Bianchi", "2");
+  const verdi = await joinAs(browser, url, "Verdi", "3");
+  await page.reload();
+  for (const [title, total] of [
+    ["Casa al lago", "420"],
+    ["Spesa", "96,40"],
+  ] as const) {
+    await page.getByRole("link", { name: "Nuova spesa" }).click();
+    await page.getByLabel("Descrizione").fill(title);
+    await page.getByLabel("Totale", { exact: true }).fill(total);
+    await page.getByRole("radio", { name: "A testa" }).click();
+    await page.getByRole("button", { name: "Salva spesa" }).click();
+    await page.waitForURL(url);
+  }
+  await verdi.context().close();
+
+  await bianchi.goto(`${url}/balances`);
+  await expect(bianchi.getByRole("link", { name: /con Satispay/ }).first()).toBeVisible();
+  await shot(bianchi, "phase4-saldi-phone");
+  await bianchi.getByText("Dettaglio per famiglia").scrollIntoViewIfNeeded();
+  await shot(bianchi, "phase4-breakdown");
+
+  const desktop = await (
+    await browser.newContext({
+      locale: "it-IT",
+      viewport: { width: 1280, height: 900 },
+      deviceScaleFactor: 1,
+      isMobile: false,
+      hasTouch: false,
+    })
+  ).newPage();
+  await desktop.goto(`${url}/balances`);
+  await desktop
+    .getByRole("dialog", { name: "Chi sei?" })
+    .getByRole("button", { name: "Verdi" })
+    .click();
+  await expect(desktop.getByRole("img", { name: /Codice QR/ }).first()).toBeVisible();
+  await shot(desktop, "phase4-saldi-desktop-qr");
+  await desktop.context().close();
+
+  for (const box of await bianchi.getByRole("checkbox", { name: /Segna come pagato/ }).all()) {
+    if (await box.isVisible()) {
+      await box.check();
+      break;
+    }
+  }
+  await expect(bianchi.getByText("Pagamenti registrati")).toBeVisible();
+  await shot(bianchi, "phase4-after-pagato");
+  await bianchi.context().close();
+});

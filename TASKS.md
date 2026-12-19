@@ -12,80 +12,80 @@ Milestones:
 
 ## Phase 0 — Foundations
 
-- [ ] Init repo: Next.js (App Router) + TypeScript strict, pnpm, ESLint, Prettier.
-- [ ] Vitest + fast-check; Playwright with a mobile viewport project.
-- [ ] CI (GitHub Actions): typecheck, lint, unit tests, build; E2E on PRs.
+- [x] Init repo: Next.js (App Router) + TypeScript strict, pnpm, ESLint, Prettier.
+- [x] Vitest + fast-check; Playwright with a mobile viewport project.
+- [x] CI (GitHub Actions): typecheck, lint, unit tests, build; E2E on PRs.
 - [ ] Supabase project in an **EU region**; private Storage bucket `attachments`.
-- [ ] Drizzle setup, migration workflow, local Postgres for tests (Docker or Supabase CLI).
-- [ ] zod-validated env module; `.env.example` with variable names only.
+- [x] Drizzle setup, migration workflow, local Postgres for tests (Docker or Supabase CLI).
+- [x] zod-validated env module; `.env.example` with variable names only.
 - [ ] Vercel project, region `fra1`; preview deployments per PR.
-- [ ] next-intl wired with `it` (default) and `en` message files (EN can lag until Phase 6).
-- [ ] Base layout: mobile-first design tokens, typography, form components.
+- [x] next-intl wired with `it` (default) and `en` message files (EN can lag until Phase 6).
+- [x] Base layout: mobile-first design tokens, typography, form components.
 
 **Done when:** an empty "Pari" page deploys to Vercel from CI.
 
 ## Phase 1 — Money engine (pure TS, TDD)
 
-- [ ] Types: `Cents`, `ParticipantId`, `Expense` (discriminated union by split mode), `Payment`, `Transfer`.
-- [ ] `allocate(total, weights)`: largest remainder, stable tie-break, negative totals.
-  - [ ] Property tests: sum preserved, each share within 1 cent of exact, deterministic.
-- [ ] `computeShares` for `equal` (per_family / per_head, subset).
-- [ ] `computeShares` for `exact` (+ ratio/percentage helper).
-- [ ] `computeShares` for `itemized`: quantity × price, equal split per item, extras proportional/equal, discounts.
-  - [ ] Validation errors: unassigned item, negative final share, total ≤ 0.
-- [ ] Multiple payers validation (sum = total).
-- [ ] `computeBalances(expenses, payments)`, ignoring soft-deleted rows.
-- [ ] `settle(balances)`: greedy, deterministic, ≤ n − 1 transfers.
-  - [ ] Property test: applying transfers zeroes all balances.
-- [ ] `explain(participant)`: per-expense breakdown data for the UI.
-- [ ] Satispay module: `parseSatispayLink(input) → id | error` (both formats), `buildSatispayLink(id, cents)`.
-- [ ] Message builder for "Copia messaggio" (IT/EN, locale-aware formatting).
+- [x] Types: `Cents`, `ParticipantId`, `Expense` (discriminated union by split mode), `Payment`, `Transfer`.
+- [x] `allocate(total, weights)`: largest remainder, stable tie-break, negative totals.
+  - [x] Property tests: sum preserved, each share within 1 cent of exact, deterministic.
+- [x] `computeShares` for `equal` (per_family / per_head, subset).
+- [x] `computeShares` for `exact` (+ ratio/percentage helper).
+- [x] `computeShares` for `itemized`: quantity × price, equal split per item, extras proportional/equal, discounts.
+  - [x] Validation errors: unassigned item, negative final share, total ≤ 0.
+- [x] Multiple payers validation (sum = total).
+- [x] `computeBalances(expenses, payments)`, ignoring soft-deleted rows.
+- [x] `settle(balances)`: greedy, deterministic, ≤ n − 1 transfers.
+  - [x] Property test: applying transfers zeroes all balances.
+- [x] `explain(participant)`: per-expense breakdown data for the UI.
+- [x] Satispay module: `parseSatispayLink(input) → id | error` (both formats), `buildSatispayLink(id, cents)`.
+- [x] Message builder for "Copia messaggio" (IT/EN, locale-aware formatting).
 
 **Done when:** 100% branch coverage on the engine; realistic fixtures (pizza dinner with coperto, weekend with 3 payers) pass.
 
 ## Phase 2 — Events & families
 
-- [ ] Drizzle schema + migrations: `events`, `participants`, `payment_methods`, `activity_log`, `rate_limits`.
-- [ ] Token generation (128-bit, base64url) and `sha256` lookup; repository layer.
-- [ ] Write helper: transaction that bumps `events.revision` and appends to the activity log.
-- [ ] Home page: create event (name, date, first family from local profile), "my events" list from localStorage.
-- [ ] Event page shell with tabs: Spese / Saldi / Famiglie / Attività.
-- [ ] "Who are you?" picker on first open; stored per event in localStorage.
-- [ ] Families CRUD: name uniqueness, weight (step 0.5), Satispay link paste with live validation.
-- [ ] Local profile (own family name, weight, Satispay ID) with autofill.
-- [ ] Security headers on `/e/*`: no-referrer, noindex, CSP; token scrubbed from logs.
-- [ ] Integration tests for repositories against real Postgres.
+- [x] Drizzle schema + migrations: `events`, `participants`, `payment_methods`, `activity_log`, `rate_limits`.
+- [x] Token generation (128-bit, base64url) and `sha256` lookup; repository layer.
+- [x] Write helper: transaction that bumps `events.revision` and appends to the activity log.
+- [x] Home page: create event (name, date, first family from local profile), "my events" list from localStorage.
+- [x] Event page shell with tabs: Spese / Saldi / Famiglie / Attività.
+- [x] "Who are you?" picker on first open; stored per event in localStorage.
+- [x] Families CRUD: name uniqueness, weight (step 0.5), Satispay link paste with live validation.
+- [x] Local profile (own family name, weight, Satispay ID) with autofill.
+- [x] Security headers on `/e/*`: no-referrer, noindex, CSP; token scrubbed from logs.
+- [x] Integration tests for repositories against real Postgres.
 
 **Done when:** two phones can open the same link, each pick a family, and see each other's families.
 
 ## Phase 3 — Expenses
 
-- [ ] Schema: `expenses`, `expense_payers`, `expense_shares`, `expense_items`, `item_assignments`, `expense_extras`.
-- [ ] Expense editor: title, date, payers (default: me, full amount; add more payers).
-- [ ] Equal mode UI: family chips, per family / per head toggle, live share preview.
-- [ ] Exact mode UI: amount per family, live "remaining" indicator.
-- [ ] Itemized mode UI: fast item entry (qty × price), tap-to-assign families, extras with distribution, live totals.
-- [ ] Server-side validation reusing engine types + zod.
-- [ ] Optimistic concurrency (`version`) with conflict UI.
-- [ ] Soft delete with undo toast; restore from activity log.
-- [ ] Activity log view with readable diffs.
-- [ ] Revision polling (5 s while visible + on focus) and refetch.
-- [ ] E2E: create event → 2 families → itemized dinner → both phones see it.
+- [x] Schema: `expenses`, `expense_payers`, `expense_shares`, `expense_items`, `item_assignments`, `expense_extras`.
+- [x] Expense editor: title, date, payers (default: me, full amount; add more payers).
+- [x] Equal mode UI: family chips, per family / per head toggle, live share preview.
+- [x] Exact mode UI: amount per family, live "remaining" indicator.
+- [x] Itemized mode UI: fast item entry (qty × price), tap-to-assign families, extras with distribution, live totals.
+- [x] Server-side validation reusing engine types + zod.
+- [x] Optimistic concurrency (`version`) with conflict UI.
+- [x] Soft delete with undo toast; restore from activity log.
+- [x] Activity log view with readable diffs.
+- [x] Revision polling (5 s while visible + on focus) and refetch.
+- [x] E2E: create event → 2 families → itemized dinner → both phones see it.
 
 **Done when:** a real restaurant receipt can be entered itemized in under 2 minutes.
 
 ## Phase 4 — Settlement & Satispay → **M1: private beta**
 
-- [ ] Schema: `payments`.
-- [ ] Saldi tab: balance per family, settlement plan, per-family breakdown view.
-- [ ] Pagato checkbox → record/soft-delete payment; plan recomputes.
-- [ ] Automatic `settled` state, read-only mode, Riapri.
-- [ ] "Paga €X con Satispay" button (mobile) / QR code (desktop detection by pointer/viewport, with manual "show QR" toggle).
-- [ ] Copia messaggio + copy amount.
-- [ ] Missing-Satispay state with prompt to the recipient.
+- [x] Schema: `payments`.
+- [x] Saldi tab: balance per family, settlement plan, per-family breakdown view.
+- [x] Pagato checkbox → record/soft-delete payment; plan recomputes.
+- [x] Automatic `settled` state, read-only mode, Riapri.
+- [x] "Paga €X con Satispay" button (mobile) / QR code (desktop detection by pointer/viewport, with manual "show QR" toggle).
+- [x] Copia messaggio + copy amount.
+- [x] Missing-Satispay state with prompt to the recipient.
 - [ ] Manual check: Satispay link opens with the amount pre-filled on iOS and Android.
-- [ ] E2E: settle an event end-to-end including Pagato and reopen after an edit.
-- [ ] PWA manifest + icons, installable on iOS/Android.
+- [x] E2E: settle an event end-to-end including Pagato and reopen after an edit.
+- [x] PWA manifest + icons, installable on iOS/Android.
 
 **Done when:** your group uses it for a real outing and everyone pays via the link.
 
