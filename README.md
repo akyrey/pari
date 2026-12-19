@@ -20,12 +20,36 @@ required for local development.
 
 ## Provisioning (owner)
 
-1. **Supabase**: create a project in an EU region (e.g. Frankfurt). Create a **private** Storage
-   bucket `attachments`. Copy the transaction-pooler connection string → `DATABASE_URL`, the
-   project URL → `SUPABASE_URL`, the service-role key → `SUPABASE_SERVICE_ROLE_KEY`.
-2. **Vercel**: import the GitHub repo; region is pinned to `fra1` by `vercel.json`. Set
-   `DATABASE_DRIVER=postgres`, `STORAGE_DRIVER=supabase`, the Supabase variables, and generate
-   `SIGNING_SECRET` and `CRON_SECRET` (`openssl rand -base64 48`).
-3. **Turnstile**: create a widget for the production domain; set `TURNSTILE_SECRET_KEY` and
-   `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
-4. Run migrations against Supabase: `DATABASE_DRIVER=postgres DATABASE_URL=… pnpm db:migrate`.
+1. **Supabase** (EU region, e.g. Frankfurt):
+   - Create a **private** Storage bucket `attachments` with a **5 MB** file size limit and
+     allowed MIME types `image/webp, image/jpeg, application/pdf`.
+   - Copy the **transaction pooler** connection string (port 6543) → `DATABASE_URL`, the project
+     URL → `SUPABASE_URL`, the service-role key → `SUPABASE_SERVICE_ROLE_KEY`.
+   - Check that daily backups are enabled (Database → Backups); enable PITR if your plan has it.
+2. **Vercel**: import the repo; the region is pinned to `fra1` by `vercel.json`, which also
+   schedules the daily cleanup cron. Set `DATABASE_DRIVER=postgres`, `STORAGE_DRIVER=supabase`,
+   the Supabase variables, `PRIVACY_CONTACT` (shown on /privacy), and generate `SIGNING_SECRET`
+   and `CRON_SECRET` with `openssl rand -base64 48`. Leave `RATE_LIMIT_SCALE` unset (1).
+3. **Turnstile** (optional but recommended): create a widget for the production domain; set
+   `TURNSTILE_SECRET_KEY` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, then redeploy (the site key and
+   the CSP are fixed at build time).
+4. **Domain**: add it in Vercel → Domains and point DNS as instructed; update `APP_URL`.
+
+### Database migrations
+
+```sh
+DATABASE_DRIVER=postgres DATABASE_URL='…' pnpm db:migrate
+```
+
+- Use the **Session pooler** string (`…pooler.supabase.com:5432`, user `postgres.<project-ref>`)
+  for migrations, e.g. via `MIGRATION_DATABASE_URL`. The direct host `db.<ref>.supabase.co` is
+  IPv6-only and unreachable from many networks. On failure the script now prints the real cause
+  and a hint instead of only `Failed query: CREATE SCHEMA …`.
+- **If you created the tables by running the SQL files by hand**, run once:
+
+  ```sh
+  DATABASE_DRIVER=postgres DATABASE_URL='…' pnpm db:baseline
+  ```
+
+  It marks every migration whose tables already exist as applied (same hashes Drizzle uses)
+  and lists the ones still missing; `pnpm db:migrate` then applies only those.
