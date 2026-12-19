@@ -7,6 +7,7 @@ import {
   createEvent,
   findEventByToken,
   getEventSnapshot,
+  snapshotOf,
   getRevision,
   listActivity,
   removeParticipant,
@@ -75,6 +76,16 @@ describe("createEvent / findEventByToken", () => {
       ["create", "participant"],
       ["create", "event"],
     ]);
+  });
+});
+
+describe("snapshotOf", () => {
+  it("builds the page snapshot from a row already loaded, without the token hash", async () => {
+    const created = await newEvent();
+    const row = await findEventByToken(handle.db, created.token);
+    const snapshot = await snapshotOf(handle.db, row!);
+    expect(snapshot).toEqual(await getEventSnapshot(handle.db, created.eventId));
+    expect(snapshot.event).not.toHaveProperty("tokenHash");
   });
 });
 

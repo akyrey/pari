@@ -175,9 +175,14 @@ function omitTokenHash(event: EventRow): Omit<EventRow, "tokenHash"> {
 export async function getEventSnapshot(db: Executor, eventId: string): Promise<EventSnapshot> {
   const [event] = await db.select().from(events).where(eq(events.id, eventId));
   if (!event) throw new DomainError("not_found", "event not found");
+  return snapshotOf(db, event);
+}
+
+/** Snapshot for an event row the caller already loaded: one query instead of two. */
+export async function snapshotOf(db: Executor, event: EventRow): Promise<EventSnapshot> {
   return {
     event: omitTokenHash(event),
-    participants: await listParticipants(db, eventId),
+    participants: await listParticipants(db, event.id),
   };
 }
 

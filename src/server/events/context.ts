@@ -5,7 +5,7 @@ import { getDb } from "../db";
 import { DomainError } from "../errors";
 import type { RateLimitBucket } from "../rate-limit";
 import { consumeLimits, lookupEvent, requestSubject } from "../request-guard";
-import { getEventSnapshot, isUuid, type EventRow, type EventSnapshot } from "./repository";
+import { isUuid, snapshotOf, type EventRow, type EventSnapshot } from "./repository";
 
 /**
  * Resolves a token for a server action (every action writes), after counting the request
@@ -29,7 +29,7 @@ export const loadEventPage = cache(async (token: string): Promise<EventSnapshot>
   const db = await getDb();
   const event = await lookupEvent(db, token);
   if (!event) notFound();
-  return getEventSnapshot(db, event.id);
+  return snapshotOf(db, event);
 });
 
 /** Attribution only: anything that is not a UUID is ignored rather than failing the write. */

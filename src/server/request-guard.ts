@@ -4,7 +4,7 @@ import type { Database } from "@/db/client";
 import { env } from "@/lib/env";
 import { clientAddress } from "./client-address";
 import { DomainError } from "./errors";
-import { findEventByToken, type EventRow } from "./events/repository";
+import { findEventByToken } from "./events/repository";
 import { consumeRateLimit, assertNotLimited, subjectFor, type RateLimitBucket } from "./rate-limit";
 import { signingSecret } from "./secrets";
 
@@ -34,8 +34,11 @@ export async function consumeLimits(
 export async function lookupEvent(db: Database, token: string, subject?: string) {
   const who = subject ?? (await requestSubject());
   const scale = env().RATE_LIMIT_SCALE;
-  await assertNotLimited(db, "lookup", who, new Date(), scale);
-  const event: EventRow | null = await findEventByToken(db, token);
+  // Independent reads, run together to save a round trip on every page load and poll.
+  const [, event] = await Promise.all([
+    assertNotLimited(db, "lookup", who, new Date(), scale),
+    findEventByToken(db, token),
+  ]);
   if (!event) await consumeRateLimit(db, "lookup", who, new Date(), scale);
   return event;
 }

@@ -263,11 +263,8 @@ async function hydrate(db: Executor, rows: readonly ExpenseRow[]): Promise<Expen
   const assignments = itemIds.length
     ? await db.select().from(itemAssignments).where(inArray(itemAssignments.itemId, itemIds))
     : [];
-  const by = <T, K>(list: readonly T[], key: (x: T) => K) => {
-    const map = new Map<K, T[]>();
-    for (const x of list) map.set(key(x), [...(map.get(key(x)) ?? []), x]);
-    return map;
-  };
+  // Linear grouping: the previous spread-per-row copy was quadratic at the lifetime caps.
+  const by = <T, K>(list: readonly T[], key: (x: T) => K) => Map.groupBy(list, key);
   const payersBy = by(payers, (p) => p.expenseId);
   const sharesBy = by(shares, (s) => s.expenseId);
   const itemsBy = by(items, (i) => i.expenseId);
