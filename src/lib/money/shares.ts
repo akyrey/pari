@@ -91,7 +91,9 @@ export function itemizedTotal(expense: Pick<ItemizedExpense, "items" | "extras">
     assertCents(extra.amountCents, "extra");
     return extra.amountCents;
   });
-  return sumCents(expense.items.map(itemTotal)) + sumCents(extras);
+  const total = sumCents(expense.items.map(itemTotal)) + sumCents(extras);
+  assertCents(Math.abs(total), "itemized total");
+  return total;
 }
 
 interface MutableLines {

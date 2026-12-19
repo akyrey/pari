@@ -7,10 +7,14 @@ export function cleanText(value: string): string {
   return value.replace(UNSAFE_CHARACTERS, "").trim();
 }
 
-/** A user-visible label: cleaned, required, bounded. */
+// Raw input may carry strippable characters, but never more than this multiple of the limit.
+const RAW_LENGTH_FACTOR = 4;
+
+/** A user-visible label: cleaned, required, bounded (raw length is bounded before cleaning). */
 export function labelSchema(maxLength: number) {
   return z
     .string()
+    .max(maxLength * RAW_LENGTH_FACTOR, "too_long")
     .transform(cleanText)
     .pipe(z.string().min(1, "required").max(maxLength, "too_long"));
 }

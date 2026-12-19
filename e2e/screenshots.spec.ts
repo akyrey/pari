@@ -3,12 +3,13 @@
  * Each phase extends this flow; images land in docs/screenshots/.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { createEvent, joinAs } from "./helpers";
 
 test.skip(!process.env.SCREENSHOTS, "screenshots are captured on demand");
 test.use({ locale: "it-IT" });
 
 const shot = (page: Page, name: string) =>
-  page.screenshot({ path: `docs/screenshots/${name}.png` });
+  page.screenshot({ path: `docs/screenshots/${name}.png`, animations: "disabled" });
 
 test("phase 2: events and families", async ({ page, browser }) => {
   await page.goto("/");
@@ -57,4 +58,37 @@ test("phase 2: events and families", async ({ page, browser }) => {
   await shot(page, "phase2-activity");
   await page.goto("/");
   await shot(page, "phase2-home-my-events");
+});
+
+test("phase 3: expenses", async ({ page, browser }) => {
+  const url = await createEvent(page, "Cena da Mario", "Rossi");
+  const other = await joinAs(browser, url, "Bianchi", "2.5");
+  await other.context().close();
+  await page.reload();
+
+  await page.getByRole("link", { name: "Nuova spesa" }).click();
+  await page.getByLabel("Descrizione").fill("Pizzeria Da Mario");
+  await page.getByRole("radio", { name: "Scontrino" }).click();
+  const lines = page.getByRole("listitem").filter({ has: page.getByPlaceholder("Margherita") });
+  await lines.nth(0).getByPlaceholder("Margherita").fill("Margherita");
+  await lines.nth(0).getByLabel("Q.tà").fill("3");
+  await lines.nth(0).getByLabel("Prezzo").fill("8");
+  await page.getByRole("button", { name: "Aggiungi voce" }).click();
+  await lines.nth(1).getByPlaceholder("Margherita").fill("Diavola");
+  await lines.nth(1).getByLabel("Prezzo").fill("9,50");
+  await lines.nth(1).getByRole("button", { name: "Bianchi", exact: true }).click();
+  await page.getByRole("button", { name: "Coperto" }).click();
+  await page.getByLabel("Importo").fill("6");
+  await shot(page, "phase3-editor-itemized");
+  await page.getByRole("button", { name: "Salva spesa" }).click();
+  await page.waitForURL(url);
+
+  await page.getByRole("link", { name: "Nuova spesa" }).click();
+  await page.getByLabel("Descrizione").fill("Benzina");
+  await page.getByLabel("Totale", { exact: true }).fill("60");
+  await shot(page, "phase3-editor-equal");
+  await page.getByRole("button", { name: "Salva spesa" }).click();
+  await page.waitForURL(url);
+  await expect(page.getByRole("link", { name: /Benzina/ })).toBeVisible();
+  await shot(page, "phase3-expense-list");
 });

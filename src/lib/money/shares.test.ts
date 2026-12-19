@@ -383,3 +383,16 @@ describe("computeShares — properties", () => {
     );
   });
 });
+
+describe("itemizedTotal — bounds", () => {
+  it("rejects a receipt whose total exceeds the money cap", () => {
+    const items = Array.from({ length: 3 }, (_, i) => ({
+      id: `i${i}`,
+      label: "x",
+      quantity: 1,
+      unitPriceCents: 900_000_000,
+      assignees: [rossi.id],
+    }));
+    expect(() => itemizedTotal({ items, extras: [] })).toThrow(MoneyError);
+  });
+});

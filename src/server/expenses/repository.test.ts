@@ -15,9 +15,11 @@ import {
   deleteExpense,
   getExpense,
   listExpenses,
+  MAX_EXPENSES_PER_EVENT,
   restoreExpense,
   updateExpense,
 } from "./repository";
+import { expenses } from "@/db/schema";
 
 let handle: DatabaseHandle;
 beforeAll(async () => {
@@ -173,6 +175,22 @@ describe("expenses repository", () => {
       "restore",
       "delete",
     ]);
+  });
+
+  it("refuses to restore an expense when the event is at the expense limit", async () => {
+    const { ctx, eventId, rossi, bianchi } = await setup();
+    const { id } = await createExpense(handle.db, ctx, equalInput(rossi, bianchi));
+    await deleteExpense(handle.db, ctx, id);
+    await handle.db.insert(expenses).values(
+      Array.from({ length: MAX_EXPENSES_PER_EVENT }, () => ({
+        eventId,
+        title: "Riempitivo",
+        date: "2026-12-14",
+        totalCents: 100,
+        splitMode: "exact" as const,
+      })),
+    );
+    await expectCode(restoreExpense(handle.db, ctx, id), "limit_reached");
   });
 
   it("prevents removing a family referenced by an expense, even a deleted one", async () => {

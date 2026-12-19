@@ -35,12 +35,16 @@ export interface ExpenseRecord {
 }
 
 /** Validates input against the event's families with the money engine; returns the engine view. */
-async function validate(tx: Transaction, eventId: string, input: ExpenseInput): Promise<Expense> {
+async function validate(
+  tx: Transaction,
+  eventId: string,
+  input: ExpenseInput,
+): Promise<{ expense: Expense; participantIds: ReadonlySet<string> }> {
   const participants = await listParticipants(tx, eventId);
   const expense = toEngineExpense(input, "draft");
   validatePayers(expense.totalCents, expense.payers, participants);
   computeShares(expense, participants);
-  return expense;
+  return { expense, participantIds: new Set(participants.map((p) => p.id)) };
 }
 
 async function writeDetails(
@@ -98,25 +102,29 @@ const columns = (input: ExpenseInput, totalCents: number) => ({
   equalBasis: input.splitMode === "equal" ? input.basis : null,
 });
 
+/** Must run under the event lock taken by withEventWrite so the count cannot be raced. */
+async function assertBelowExpenseLimit(tx: Transaction, eventId: string): Promise<void> {
+  const [{ count } = { count: 0 }] = await tx
+    .select({ count: sql<number>`count(*)::int` })
+    .from(expenses)
+    .where(and(eq(expenses.eventId, eventId), isNull(expenses.deletedAt)));
+  if (count >= MAX_EXPENSES_PER_EVENT) {
+    throw new DomainError("limit_reached", "too many expenses", {
+      limit: MAX_EXPENSES_PER_EVENT,
+    });
+  }
+}
+
 export async function createExpense(
   db: Database,
   ctx: WriteContext,
   input: ExpenseInput,
 ): Promise<{ id: string }> {
   return withEventWrite(db, ctx, async (tx) => {
-    const [{ count } = { count: 0 }] = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(expenses)
-      .where(and(eq(expenses.eventId, ctx.eventId), isNull(expenses.deletedAt)));
-    if (count >= MAX_EXPENSES_PER_EVENT) {
-      throw new DomainError("limit_reached", "too many expenses", {
-        limit: MAX_EXPENSES_PER_EVENT,
-      });
-    }
-    const engine = await validate(tx, ctx.eventId, input);
+    await assertBelowExpenseLimit(tx, ctx.eventId);
+    const { expense: engine, participantIds } = await validate(tx, ctx.eventId, input);
     const createdBy =
       ctx.actorParticipantId && isUuid(ctx.actorParticipantId) ? ctx.actorParticipantId : null;
-    const participantIds = new Set((await listParticipants(tx, ctx.eventId)).map((p) => p.id));
     const [row] = await tx
       .insert(expenses)
       .values({
@@ -166,7 +174,7 @@ export async function updateExpense(
         currentVersion: current.version,
       });
     }
-    const engine = await validate(tx, ctx.eventId, input);
+    const { expense: engine } = await validate(tx, ctx.eventId, input);
     const next = columns(input, engine.totalCents);
     const version = current.version + 1;
     await tx
@@ -205,6 +213,7 @@ async function setDeleted(
   await withEventWrite(db, ctx, async (tx) => {
     const current = await lockExpense(tx, ctx.eventId, id);
     if (Boolean(current.deletedAt) === deleted) return { result: undefined, log: [] };
+    if (!deleted) await assertBelowExpenseLimit(tx, ctx.eventId);
     await tx
       .update(expenses)
       .set({ deletedAt: deleted ? sql`now()` : null, version: current.version + 1 })
