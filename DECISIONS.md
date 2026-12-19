@@ -82,7 +82,7 @@ environment forced one. Newest last. Each entry: context → decision → conseq
 
 - The 80% Vitest thresholds apply to pure logic (`src/lib`), server code, draft/form helpers
   and the `components/ui` primitives. Feature screen components
-  (`src/components/{event,expenses,families,home}/**/*.tsx`), routes (`src/app`) and the
+  (`src/components/{event,expenses,families,home,settlement}/**/*.tsx`), routes (`src/app`) and the
   declarative Drizzle schema are excluded from unit coverage because Playwright E2E exercises
   them end to end on two device profiles. Logic inside those screens is kept in `.ts` helpers
   (e.g. `draft.ts`, `family-input.ts`) so it stays unit-tested.
@@ -97,3 +97,19 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   conflict banner focus, disabled controls while pending/read-only, 44px targets, keyboard
   support in segmented controls, strict quantity parsing, pausable undo toast.
 - Activity-log growth and rate limiting on writes are part of the Phase 6 rate-limit work.
+
+## D13 — Settlement rules (Phase 4)
+
+- **"Pagato" records only a transfer that is in the current plan** (same from, to and amount).
+  Otherwise the server returns `conflict` and the UI shows the refreshed plan. This stops two
+  phones ticking the same transfer from creating a phantom refund.
+- **Auto-settle is evaluated when a payment is recorded**: if every balance is zero and at
+  least one expense exists, the event becomes `settled` with its own activity entry. Editing
+  expenses never settles the event by itself, which would be surprising mid-edit. Unticking a
+  payment needs **Riapri** first, because settled events are read-only.
+- **Copy amount** copies a bare amount (`42,50`), ready to paste into a payment app.
+- **Phone or desktop** is decided by `(pointer: coarse)`. Phones get the Satispay button; other
+  devices get the QR code. Both can switch with "Mostra/Nascondi QR". The SSR default is
+  "phone", the main audience.
+- The Satispay button appears for everyone except the recipient. The recipient gets the
+  "Copia messaggio" reminder, or a prompt to add their Satispay link.

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatCents, formatLongDate, formatShortDate, parseEuroInput } from "./money-format";
+import {
+  formatCents,
+  formatLongDate,
+  formatPlainAmount,
+  formatShortDate,
+  parseEuroInput,
+} from "./money-format";
 
 const nbsp = /\u00a0/g;
 
@@ -80,5 +86,13 @@ describe("date validation", () => {
   it("rejects impossible or malformed dates", () => {
     expect(() => formatShortDate("2026-02-31", "it")).toThrow(RangeError);
     expect(() => formatLongDate("yesterday", "it")).toThrow(RangeError);
+  });
+});
+
+describe("formatPlainAmount", () => {
+  it("formats cents as a bare amount for pasting into a payment app", () => {
+    expect(formatPlainAmount(4250, "it")).toBe("42,50");
+    expect(formatPlainAmount(123456, "it")).toBe("1234,56");
+    expect(formatPlainAmount(5, "en")).toBe("0.05");
   });
 });

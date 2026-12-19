@@ -15,6 +15,14 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   readonly block?: boolean;
 }
 
+export const BASE_BUTTON_CLASSES =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-base font-semibold transition-colors disabled:cursor-not-allowed";
+
+/** Button styling for links that act as buttons (e.g. external payment links). */
+export function buttonClasses(variant: Variant = "primary", block = false): string {
+  return cx(BASE_BUTTON_CLASSES, VARIANT_CLASSES[variant], block && "w-full");
+}
+
 export function Button({
   variant = "primary",
   block,
@@ -25,12 +33,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cx(
-        "inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-base font-semibold transition-colors disabled:cursor-not-allowed",
-        VARIANT_CLASSES[variant],
-        block && "w-full",
-        className,
-      )}
+      className={cx(BASE_BUTTON_CLASSES, VARIANT_CLASSES[variant], block && "w-full", className)}
       {...rest}
     />
   );

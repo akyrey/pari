@@ -233,3 +233,30 @@ export const expenseExtras = pgTable(
     check("expense_extras_distribution_check", sql`${t.distribution} in ('proportional', 'equal')`),
   ],
 );
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    fromParticipant: uuid()
+      .notNull()
+      .references(() => participants.id),
+    toParticipant: uuid()
+      .notNull()
+      .references(() => participants.id),
+    amountCents: bigint({ mode: "number" }).notNull(),
+    createdBy: uuid().references(() => participants.id),
+    ...timestamps,
+    deletedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index("payments_event_idx").on(t.eventId),
+    index("payments_from_idx").on(t.fromParticipant),
+    index("payments_to_idx").on(t.toParticipant),
+    check("payments_amount_check", sql`${t.amountCents} > 0`),
+    check("payments_distinct_check", sql`${t.fromParticipant} <> ${t.toParticipant}`),
+  ],
+);

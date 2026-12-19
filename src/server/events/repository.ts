@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import {
   activityLog,
@@ -7,6 +7,7 @@ import {
   expensePayers,
   expenseShares,
   itemAssignments,
+  payments,
   participants,
   paymentMethods,
 } from "@/db/schema";
@@ -73,6 +74,13 @@ async function isParticipantReferenced(tx: Executor, participantId: string): Pro
       .select({ id: itemAssignments.itemId })
       .from(itemAssignments)
       .where(eq(itemAssignments.participantId, participantId))
+      .limit(1),
+    tx
+      .select({ id: payments.id })
+      .from(payments)
+      .where(
+        or(eq(payments.fromParticipant, participantId), eq(payments.toParticipant, participantId)),
+      )
       .limit(1),
   ]);
   return lookups.some((rows) => rows.length > 0);

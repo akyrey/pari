@@ -1,5 +1,5 @@
 import type { Locale } from "@/i18n/locale";
-import { MAX_CENTS, type Cents } from "@/lib/money/cents";
+import { assertCents, MAX_CENTS, type Cents } from "@/lib/money/cents";
 
 const INTL_LOCALE: Record<Locale, string> = { it: "it-IT", en: "en-GB" };
 
@@ -17,6 +17,15 @@ export function formatCents(cents: Cents, locale: Locale): string {
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** Parses a calendar date "YYYY-MM-DD" as UTC midnight; throws RangeError if impossible. */
+/** Bare amount without currency or grouping ("42,50" / "42.50"), for pasting into apps. */
+export function formatPlainAmount(cents: Cents, locale: Locale): string {
+  assertCents(cents);
+  const sign = cents < 0 ? "-" : "";
+  const abs = Math.abs(cents);
+  const separator = locale === "it" ? "," : ".";
+  return `${sign}${Math.floor(abs / 100)}${separator}${String(abs % 100).padStart(2, "0")}`;
+}
+
 export function parseIsoDate(isoDate: string): Date {
   const match = ISO_DATE.exec(isoDate);
   const date = match

@@ -23,7 +23,7 @@ export default defineConfig({
         "src/**/*.test.{ts,tsx}",
         "src/app/**",
         "src/**/*.d.ts",
-        "src/components/{event,expenses,families,home}/**/*.tsx",
+        "src/components/{event,expenses,families,home,settlement}/**/*.tsx",
         "src/db/schema.ts",
         "src/test/**",
       ],
