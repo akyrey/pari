@@ -198,3 +198,13 @@ environment forced one. Newest last. Each entry: context → decision → conseq
 - **Coverage:** `src/components/attachments/**` is browser glue (canvas codec, action wiring)
   and is covered by E2E, as in D11. The pipeline logic lives in `src/lib/attachments` and is
   unit tested.
+- **React review follow-ups:**
+  - The receipts card sits outside the editor's disabled fieldset, so photos open while saving
+    and in read-only events.
+  - Save and Delete wait for files that are still being prepared or uploaded.
+  - A batch keeps going past bad files and reports "N file non aggiunti: <reason>".
+  - The viewer starts focus on Close and respects safe areas.
+  - Focus moves to the Receipts heading after a delete.
+  - Still open: Supabase read URLs differ on every refresh, so images re-download after another
+    family's edit (acceptable at our scale). Receipt deletion uses `window.confirm`, like the
+    editor's leave guard.

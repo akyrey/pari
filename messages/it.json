@@ -300,6 +300,7 @@
     "uploadFailed": "La spesa è salvata, ma alcune ricevute non sono state caricate. Riprova qui sotto.",
     "count": "{count, plural, one {# ricevuta} other {# ricevute}}",
     "unavailable": "File non disponibile",
-    "pdf": "PDF"
+    "pdf": "PDF",
+    "someFailed": "{count, plural, one {# file non aggiunto} other {# file non aggiunti}}: {reason}"
   }
 }

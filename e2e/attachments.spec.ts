@@ -100,6 +100,20 @@ test("receipt photo: attach, strip metadata, view on another phone, survive dele
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Elimina ricevuta 2" }).click();
   await expect(page.getByRole("link", { name: "Apri PDF 2 in una nuova scheda" })).toHaveCount(0);
+
+  // Once settled the event is read-only, but receipts can still be opened (and closed).
+  await page.goto(`${url}/balances`);
+  await page.getByRole("checkbox", { name: /Segna come pagato/ }).check();
+  await expect(page.getByText("Conti chiusi", { exact: true })).toBeVisible();
+  await page.goto(url);
+  await page.getByRole("link", { name: /Pizze/ }).click();
+  await expect(page.getByRole("button", { name: "Aggiungi foto o PDF" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Elimina ricevuta 1" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Apri ricevuta 1" }).click();
+  const readOnlyViewer = page.getByRole("dialog", { name: "Ricevuta 1 di 1" });
+  await expect(readOnlyViewer.getByRole("button", { name: "Chiudi" })).toBeFocused();
+  await readOnlyViewer.getByRole("button", { name: "Chiudi" }).click();
+  await expect(readOnlyViewer).toBeHidden();
 });
 
 test("rejects unsupported files with a clear message", async ({ page }) => {

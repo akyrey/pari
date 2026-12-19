@@ -10,7 +10,7 @@ import {
   updateExpenseAction,
 } from "@/app/actions/expenses";
 import { AttachmentsSection, type QueuedFile } from "@/components/attachments/attachments-section";
-import { uploadDeps } from "@/components/attachments/upload-deps";
+import { uploadFiles } from "@/components/attachments/upload-deps";
 import { useEvent } from "@/components/event/event-context";
 import { useLeaveGuard } from "@/components/event/use-leave-guard";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -22,7 +22,6 @@ import { TextField } from "@/components/ui/text-field";
 import { useErrorMessage } from "@/components/ui/use-error-message";
 import type { Locale } from "@/i18n/locale";
 import type { AttachmentItem } from "@/lib/attachments/item";
-import { uploadPrepared } from "@/lib/attachments/upload";
 import { formatCents } from "@/lib/format/money-format";
 import type { Expense, SplitMode } from "@/lib/money/types";
 import {
@@ -83,6 +82,7 @@ export function ExpenseEditor({ record, attachments = [], uploadFailed }: Expens
     setDirty(true);
   };
   const [queue, setQueue] = useState<readonly QueuedFile[]>([]);
+  const [attachmentsBusy, setAttachmentsBusy] = useState(false);
   const updateQueue = (next: readonly QueuedFile[]) => {
     setQueue(next);
     setDirty(true);
@@ -142,9 +142,10 @@ export function ExpenseEditor({ record, attachments = [], uploadFailed }: Expens
         return;
       }
       if (result.ok) {
-        setDirty(false);
         const createdId = "id" in result.data ? result.data.id : null;
+        // Stay "dirty" (leave guard on) until queued receipts are uploaded too.
         const failed = createdId !== null && (await uploadQueued(createdId));
+        setDirty(false);
         router.push(failed ? `${back}/expense/${createdId}?receipts=failed` : back);
         router.refresh();
         return;
@@ -161,13 +162,17 @@ export function ExpenseEditor({ record, attachments = [], uploadFailed }: Expens
 
   /** Uploads receipts picked before the expense existed; true if any failed. */
   const uploadQueued = async (expenseId: string) => {
-    const deps = uploadDeps(token, me?.id ?? null);
-    let failed = false;
-    for (const file of queue) {
-      failed = !(await uploadPrepared(expenseId, file.prepared, deps)).ok || failed;
-    }
-    return failed;
+    if (queue.length === 0) return false;
+    const files = queue.map((file) => file.prepared);
+    return (await uploadFiles(token, me?.id ?? null, expenseId, files)).length > 0;
   };
+
+  // The "?receipts=failed" notice is shown once; drop it so a reload does not repeat it.
+  useEffect(() => {
+    if (uploadFailed && record) {
+      router.replace(`${back}/expense/${record.expense.id}`, { scroll: false });
+    }
+  }, [uploadFailed, record, router, back]);
 
   const remove = () => {
     if (!record) return;
@@ -323,18 +328,20 @@ export function ExpenseEditor({ record, attachments = [], uploadFailed }: Expens
             meId={me?.id ?? null}
           />
         </Card>
-
-        <Card>
-          <AttachmentsSection
-            expenseId={record?.expense.id ?? null}
-            items={attachments}
-            queue={queue}
-            onQueueChange={updateQueue}
-            disabled={readOnly || pending}
-            uploadFailed={uploadFailed}
-          />
-        </Card>
       </fieldset>
+
+      {/* Outside the fieldset: photos stay viewable while saving and in read-only events. */}
+      <Card>
+        <AttachmentsSection
+          expenseId={record?.expense.id ?? null}
+          items={attachments}
+          queue={queue}
+          onQueueChange={updateQueue}
+          disabled={readOnly || pending}
+          onBusyChange={setAttachmentsBusy}
+          uploadFailed={uploadFailed}
+        />
+      </Card>
 
       <SharePreview
         preview={preview}
@@ -352,11 +359,16 @@ export function ExpenseEditor({ record, attachments = [], uploadFailed }: Expens
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
         <div className="mx-auto flex max-w-md items-center gap-2 px-4">
           {record && !readOnly && (
-            <Button variant="danger" onClick={remove} disabled={pending} aria-label={t("delete")}>
+            <Button
+              variant="danger"
+              onClick={remove}
+              disabled={pending || attachmentsBusy}
+              aria-label={t("delete")}
+            >
               <TrashIcon size={22} />
             </Button>
           )}
-          <Button type="submit" block disabled={pending || readOnly}>
+          <Button type="submit" block disabled={pending || readOnly || attachmentsBusy}>
             {saveLabel}
           </Button>
         </div>

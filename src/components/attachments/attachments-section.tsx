@@ -11,10 +11,9 @@ import { useErrorMessage } from "@/components/ui/use-error-message";
 import type { AttachmentItem } from "@/lib/attachments/item";
 import { ATTACHMENTS_PER_EXPENSE } from "@/lib/attachments/limits";
 import type { PreparedUpload } from "@/lib/attachments/prepare";
-import { uploadPrepared } from "@/lib/attachments/upload";
 import { AttachmentViewer } from "./attachment-viewer";
 import { QueuedTile, StoredTile } from "./tiles";
-import { prepareFiles, uploadDeps } from "./upload-deps";
+import { prepareFiles, uploadFiles } from "./upload-deps";
 
 export interface QueuedFile {
   readonly key: string;
@@ -27,7 +26,10 @@ interface AttachmentsSectionProps {
   readonly items: readonly AttachmentItem[];
   readonly queue: readonly QueuedFile[];
   readonly onQueueChange: (queue: readonly QueuedFile[]) => void;
+  /** Disables adding and removing; viewing always works (also in read-only events). */
   readonly disabled: boolean;
+  /** Lets the editor hold Save/Delete while files are being prepared or uploaded. */
+  readonly onBusyChange: (busy: boolean) => void;
   /** Show the "saved, but some receipts failed" notice (after a create). */
   readonly uploadFailed?: boolean;
 }
@@ -40,6 +42,7 @@ export function AttachmentsSection({
   queue,
   onQueueChange,
   disabled,
+  onBusyChange,
   uploadFailed,
 }: AttachmentsSectionProps) {
   const t = useTranslations("attachments");
@@ -47,7 +50,8 @@ export function AttachmentsSection({
   const router = useRouter();
   const { token, me } = useEvent();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [busy, setBusyState] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | undefined>(() =>
     uploadFailed ? t("uploadFailed") : undefined,
@@ -57,58 +61,73 @@ export function AttachmentsSection({
   const used = items.length + queue.length;
   const slots = ATTACHMENTS_PER_EXPENSE - used;
   const actor = me?.id ?? null;
+  const canEdit = !disabled && !busy;
 
-  const upload = async (prepared: readonly PreparedUpload[], id: string) => {
-    setStatus(t("uploading"));
-    const deps = uploadDeps(token, actor);
-    for (const file of prepared) {
-      const outcome = await uploadPrepared(id, file, deps);
-      if (!outcome.ok) return outcome.error;
-    }
-    return undefined;
+  const setBusy = (value: boolean) => {
+    setBusyState(value);
+    onBusyChange(value);
+  };
+  /** Clears first so repeating the same message is announced again. */
+  const announce = (message: string) => {
+    setStatus("");
+    requestAnimationFrame(() => setStatus(message));
+  };
+  const reportFailures = (failures: readonly string[]) => {
+    if (failures.length === 0) return setError(undefined);
+    const reason = errorMessage(failures[0]) ?? "";
+    setError(t("someFailed", { count: failures.length, reason }));
   };
 
   const pick = async (files: readonly File[]) => {
     setBusy(true);
     setError(undefined);
+    announce(t("uploading"));
     try {
-      const { prepared, error: prepareError } = await prepareFiles(files, slots);
-      let failure = prepareError;
+      const { prepared, failures: prepareFailures } = await prepareFiles(files, slots);
+      let failures = prepareFailures;
       if (expenseId === null) {
         const added = prepared.map((p) => ({ key: crypto.randomUUID(), prepared: p }));
         onQueueChange([...queue, ...added]);
+        if (added.length > 0) announce(t("queued"));
       } else if (prepared.length > 0) {
-        failure = (await upload(prepared, expenseId)) ?? failure;
+        const uploadFailures = await uploadFiles(token, actor, expenseId, prepared);
+        failures = [...prepareFailures, ...uploadFailures];
+        if (uploadFailures.length < prepared.length) announce(t("uploaded"));
         router.refresh();
       }
-      setError(failure ? errorMessage(failure) : undefined);
-      setStatus(failure ? "" : prepared.length > 0 && expenseId ? t("uploaded") : "");
+      reportFailures(failures);
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async (id: string) => {
-    if (!window.confirm(t("removeConfirm"))) return;
+    if (busy || !window.confirm(t("removeConfirm"))) return;
     setBusy(true);
     const result = await deleteAttachmentAction(token, actor, id).catch(() => null);
     setBusy(false);
+    // Close the viewer either way: its modal makes the rest of the page (and alerts) inert.
+    setViewingId(null);
     if (!result?.ok) {
       setError(errorMessage(result?.error ?? "network"));
       return;
     }
-    setViewingId(null);
-    setStatus(t("removed"));
+    announce(t("removed"));
+    headingRef.current?.focus();
     router.refresh();
   };
 
   const viewing = items.find((item) => item.id === viewingId);
-  const canEdit = !disabled && !busy;
 
   return (
     <section aria-labelledby="attachments-title" className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 id="attachments-title" className="text-lg font-semibold">
+        <h3
+          id="attachments-title"
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-lg font-semibold outline-none"
+        >
           {t("title")}
         </h3>
         <span className="text-sm tabular-nums text-ink-muted">
@@ -142,11 +161,15 @@ export function AttachmentsSection({
 
       {!disabled && (
         <>
+          {/* aria-disabled keeps focus on the button while busy (disabled would drop it). */}
           <Button
             variant="secondary"
             block
-            disabled={busy || slots <= 0}
-            onClick={() => inputRef.current?.click()}
+            aria-disabled={busy || slots <= 0}
+            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            onClick={() => {
+              if (!busy && slots > 0) inputRef.current?.click();
+            }}
           >
             <CameraIcon size={24} />
             {busy ? t("uploading") : t("add")}
@@ -185,8 +208,9 @@ export function AttachmentsSection({
         <AttachmentViewer
           url={viewing.url}
           title={t("viewerTitle", { n: items.indexOf(viewing) + 1, total: items.length })}
+          deleteLabel={t("remove", { n: items.indexOf(viewing) + 1 })}
           onClose={() => setViewingId(null)}
-          onDelete={canEdit ? () => void remove(viewing.id) : undefined}
+          onDelete={disabled ? undefined : () => void remove(viewing.id)}
         />
       )}
     </section>

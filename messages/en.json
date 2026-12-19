@@ -300,6 +300,7 @@
     "uploadFailed": "The expense is saved, but some receipts were not uploaded. Try again below.",
     "count": "{count, plural, one {# receipt} other {# receipts}}",
     "unavailable": "File unavailable",
-    "pdf": "PDF"
+    "pdf": "PDF",
+    "someFailed": "{count, plural, one {# file not added} other {# files not added}}: {reason}"
   }
 }
