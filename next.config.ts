@@ -3,14 +3,25 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const isDev = process.env.NODE_ENV !== "production";
 
+/** Attachments are uploaded to and viewed from Supabase Storage directly (SPEC §5.6). */
+function storageOrigin(): string {
+  if (process.env.STORAGE_DRIVER !== "supabase" || !process.env.SUPABASE_URL) return "";
+  try {
+    return ` ${new URL(process.env.SUPABASE_URL).origin}`;
+  } catch {
+    return "";
+  }
+}
+const STORAGE_ORIGIN = storageOrigin();
+
 // Phase 2 baseline CSP; nonce-based script-src hardening is tracked for Phase 6 (DECISIONS D9).
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob:${STORAGE_ORIGIN}`,
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self'${STORAGE_ORIGIN}`,
   "frame-ancestors 'none'",
   "base-uri 'none'",
   "form-action 'self'",

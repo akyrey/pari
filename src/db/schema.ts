@@ -260,3 +260,32 @@ export const payments = pgTable(
     check("payments_distinct_check", sql`${t.fromParticipant} <> ${t.toParticipant}`),
   ],
 );
+
+export const attachments = pgTable(
+  "attachments",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    expenseId: uuid()
+      .notNull()
+      .references(() => expenses.id, { onDelete: "cascade" }),
+    storagePath: text().notNull(),
+    mime: text({ enum: ["image/webp", "image/jpeg", "application/pdf"] }).notNull(),
+    sizeBytes: integer().notNull(),
+    status: text({ enum: ["pending", "ready"] })
+      .notNull()
+      .default("pending"),
+    ...timestamps,
+    deletedAt: timestamp({ withTimezone: true }),
+    /** Set once the stored object has been removed by the cleanup job. */
+    purgedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index("attachments_expense_idx").on(t.expenseId),
+    index("attachments_event_idx").on(t.eventId),
+    uniqueIndex("attachments_storage_path_idx").on(t.storagePath),
+    check("attachments_size_check", sql`${t.sizeBytes} > 0`),
+  ],
+);
