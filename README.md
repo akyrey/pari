@@ -31,7 +31,7 @@ required for local development.
    the Supabase variables, `PRIVACY_CONTACT` (shown on /privacy), and generate `SIGNING_SECRET`
    and `CRON_SECRET` with `openssl rand -base64 48`. Leave `RATE_LIMIT_SCALE` unset (1).
 3. **Turnstile** (optional but recommended): create a widget for the production domain; set
-   `TURNSTILE_SECRET_KEY` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, then redeploy (the site key and
+   `TURNSTILE_SECRET_KEY` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (both or neither: the app refuses half a configuration), then redeploy (the site key and
    the CSP are fixed at build time).
 4. **Domain**: add it in Vercel → Domains and point DNS as instructed; update `APP_URL`.
 

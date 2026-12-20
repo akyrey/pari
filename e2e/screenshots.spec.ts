@@ -216,3 +216,30 @@ test("phase 5: receipt attachments", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Da Mario/ })).toContainText("2 ricevute");
   await shot(page, "phase5-expense-list");
 });
+
+test("phase 6: language, privacy, lifecycle, offline", async ({ page, context }) => {
+  await page.goto("/");
+  await shot(page, "phase6-home-language");
+  await page.getByRole("button", { name: /EN/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await shot(page, "phase6-home-english");
+  await page.getByRole("button", { name: /IT/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "it");
+
+  await page.goto("/privacy");
+  await shot(page, "phase6-privacy");
+
+  const url = await createEvent(page, "Weekend al lago", "Rossi");
+  await page.goto(`${url}/settings`);
+  await page.getByRole("button", { name: "Archivia evento" }).scrollIntoViewIfNeeded();
+  await shot(page, "phase6-settings-lifecycle");
+  await page.getByRole("button", { name: "Archivia evento" }).click();
+  await expect(page.getByText("Questo evento è archiviato")).toBeVisible();
+  await shot(page, "phase6-archived");
+
+  await page.waitForFunction(() => navigator.serviceWorker?.controller !== null);
+  await context.setOffline(true);
+  await page.goto("/privacy");
+  await shot(page, "phase6-offline");
+  await context.setOffline(false);
+});

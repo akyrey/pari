@@ -105,17 +105,17 @@ Milestones:
 
 ## Phase 6 — Public hardening → **M2: public launch**
 
-- [ ] Complete English translations; language switch; review Italian copy.
-- [ ] Turnstile on event creation (server-side verification).
-- [ ] Rate limits on all write endpoints and token lookups (values in SPEC §8.1).
-- [ ] Limits enforced: 50 families, 500 expenses, 100 items, quotas (SPEC §8.4).
-- [ ] Archive / unarchive; permanent delete with type-the-name confirmation, files purged.
-- [ ] Privacy policy page (IT/EN); remove any third-party resource loads.
-- [ ] Security review (token handling, CSP, validation, storage access) and fixes.
-- [ ] Accessibility pass (labels, focus, contrast) and performance budget check.
-- [ ] Error pages and friendly messages for invalid/expired links and failures; server-side structured logging without tokens.
-- [ ] Choose and configure the domain; register it with Vercel.
-- [ ] Backups: confirm Supabase point-in-time/daily backups are enabled.
+- [x] Complete English translations; language switch; review Italian copy.
+- [x] Turnstile on event creation (server-side verification).
+- [x] Rate limits on all write endpoints and token lookups (values in SPEC §8.1).
+- [x] Limits enforced: 50 families, 500 expenses, 100 items, quotas (SPEC §8.4).
+- [x] Archive / unarchive; permanent delete with type-the-name confirmation, files purged.
+- [x] Privacy policy page (IT/EN); remove any third-party resource loads.
+- [x] Security review (token handling, CSP, validation, storage access) and fixes.
+- [x] Accessibility pass (labels, focus, contrast) and performance budget check.
+- [x] Error pages and friendly messages for invalid/expired links and failures; server-side structured logging without tokens.
+- [ ] Choose and configure the domain; register it with Vercel. _(Owner: see README "Provisioning".)_
+- [ ] Backups: confirm Supabase point-in-time/daily backups are enabled. _(Owner: Supabase dashboard.)_
 
 **Done when:** a stranger can create an event, share it, and settle up with no help, and the security review has no open critical/high findings.
 
