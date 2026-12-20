@@ -19,6 +19,7 @@ import type { Explanation } from "@/lib/money/explain";
 import type { Transfer } from "@/lib/money/types";
 import { BalancesList } from "./balances-list";
 import { Breakdown } from "./breakdown";
+import { ManualPaymentForm } from "./manual-payment-form";
 import { PaidList, type PaidPayment } from "./paid-list";
 import { TransferCard } from "./transfer-card";
 import { toTransferViews, type TransferView } from "./transfer-view";
@@ -198,6 +199,15 @@ export function SettlementView({ data }: { readonly data: SettlementData }) {
         pendingId={pending?.kind === "unmark" ? pending.id : null}
         onUnmark={unmark}
       />
+
+      {!readOnly && (
+        <ManualPaymentForm
+          token={token}
+          participants={participants}
+          meId={meId}
+          onRecorded={setAnnouncement}
+        />
+      )}
 
       <Breakdown explanations={data.explanations} participants={participants} meId={meId} />
     </div>

@@ -6,6 +6,7 @@ import { getDb } from "@/server/db";
 import { actorFrom, requireEvent } from "@/server/events/context";
 import {
   paymentInputSchema,
+  recordManualPayment,
   recordPayment,
   removePayment,
   reopenEvent,
@@ -26,6 +27,18 @@ export async function recordPaymentAction(
   return runAction(async () => {
     const { db, ctx } = await context(token, actor);
     return recordPayment(db, ctx, paymentInputSchema.parse(input));
+  });
+}
+
+/** A payment outside the plan: an advance, a partial payment or a refund. */
+export async function recordManualPaymentAction(
+  token: string,
+  actor: unknown,
+  input: unknown,
+): Promise<ActionResult<{ id: string; settled: boolean }>> {
+  return runAction(async () => {
+    const { db, ctx } = await context(token, actor);
+    return recordManualPayment(db, ctx, paymentInputSchema.parse(input));
   });
 }
 

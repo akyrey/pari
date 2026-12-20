@@ -243,3 +243,25 @@ test("phase 6: language, privacy, lifecycle, offline", async ({ page, context })
   await shot(page, "phase6-offline");
   await context.setOffline(false);
 });
+
+test("record a payment outside the plan", async ({ page, browser }) => {
+  const url = await createEvent(page, "Weekend", "Rossi");
+  const other = await joinAs(browser, url, "Bianchi");
+  await other.context().close();
+  await page.reload();
+  await page.getByRole("link", { name: "Nuova spesa" }).click();
+  await page.getByLabel("Descrizione").fill("Spesa");
+  await page.getByLabel("Totale", { exact: true }).fill("60");
+  await page.getByRole("button", { name: "Salva spesa" }).click();
+  await page.waitForURL(url);
+  await page.goto(`${url}/balances`);
+  await page.getByRole("button", { name: "Registra un pagamento" }).click();
+  await page.getByLabel("Chi ha pagato").selectOption({ label: "Bianchi" });
+  await page.getByLabel("Importo").fill("20");
+  await page.getByRole("heading", { name: "Registra un pagamento" }).scrollIntoViewIfNeeded();
+  await shot(page, "manual-payment-form");
+  await page.getByRole("button", { name: "Registra pagamento" }).click();
+  await expect(page.getByRole("region", { name: "Pagamenti registrati" })).toBeVisible();
+  await page.getByRole("heading", { name: "Saldi" }).scrollIntoViewIfNeeded();
+  await shot(page, "manual-payment-recorded");
+});

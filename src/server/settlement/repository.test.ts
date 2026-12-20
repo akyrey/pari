@@ -11,7 +11,13 @@ import {
   removeParticipant,
 } from "../events/repository";
 import { createExpense, updateExpense } from "../expenses/repository";
-import { getSettlement, recordPayment, removePayment, reopenEvent } from "./repository";
+import {
+  getSettlement,
+  recordManualPayment,
+  recordPayment,
+  removePayment,
+  reopenEvent,
+} from "./repository";
 
 let handle: DatabaseHandle;
 beforeAll(async () => {
@@ -114,6 +120,71 @@ describe("settlement repository", () => {
         fromParticipantId: "not-a-uuid",
         toParticipantId: rossi,
         amountCents: 3000,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("records a payment of any amount, and later expenses still balance", async () => {
+    const { ctx, eventId, rossi, bianchi } = await setup();
+    // Bianchi hands Rossi 20 € on account, before the plan says so.
+    const result = await recordManualPayment(handle.db, ctx, {
+      fromParticipantId: bianchi,
+      toParticipantId: rossi,
+      amountCents: 2000,
+    });
+    expect(result.settled).toBe(false);
+    let settlement = await getSettlement(handle.db, eventId);
+    expect(settlement.plan).toEqual([
+      { fromParticipantId: bianchi, toParticipantId: rossi, amountCents: 1000 },
+    ]);
+
+    // A new 40 € expense paid by Rossi: Bianchi owes 20 € more, the 20 € paid still counts.
+    await createExpense(handle.db, ctx, {
+      title: "Gelati",
+      date: "2026-12-14",
+      payers: [{ participantId: rossi, amountCents: 4000 }],
+      splitMode: "equal",
+      totalCents: 4000,
+      basis: "per_family",
+      included: [rossi, bianchi],
+    });
+    settlement = await getSettlement(handle.db, eventId);
+    expect(settlement.balances.get(rossi)).toBe(3000);
+    expect(settlement.plan).toEqual([
+      { fromParticipantId: bianchi, toParticipantId: rossi, amountCents: 3000 },
+    ]);
+    const [entry] = (await listActivity(handle.db, eventId)).filter(
+      (a) => a.entityType === "payment",
+    );
+    expect(entry).toMatchObject({ action: "create", entityId: result.id });
+  });
+
+  it("settles the event when a recorded payment zeroes every balance", async () => {
+    const { ctx, eventId, rossi, bianchi } = await setup();
+    const result = await recordManualPayment(handle.db, ctx, {
+      fromParticipantId: bianchi,
+      toParticipantId: rossi,
+      amountCents: 3000,
+    });
+    expect(result.settled).toBe(true);
+    expect(await status(eventId)).toBe("settled");
+  });
+
+  it("only records payments between live families of this event", async () => {
+    const { ctx, rossi } = await setup();
+    const other = await setup();
+    await expect(
+      recordManualPayment(handle.db, ctx, {
+        fromParticipantId: other.bianchi,
+        toParticipantId: rossi,
+        amountCents: 500,
+      }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      recordManualPayment(handle.db, ctx, {
+        fromParticipantId: rossi,
+        toParticipantId: rossi,
+        amountCents: 500,
       }),
     ).rejects.toThrow();
   });

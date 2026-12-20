@@ -14,6 +14,7 @@ import {
   type Executor,
   type Transaction,
   type WriteContext,
+  type WriteOutcome,
 } from "../events/write";
 import { listExpenses, type ExpenseRecord } from "../expenses/repository";
 import { assertLifetimeCapacity } from "../events/lifetime";
@@ -113,39 +114,72 @@ export async function recordPayment(
     if (!isPlanned(plan, input)) {
       throw new DomainError("conflict", "the transfer is no longer in the plan");
     }
-    await assertLifetimeCapacity(tx, "payments", ctx.eventId);
-    const createdBy =
-      ctx.actorParticipantId && isUuid(ctx.actorParticipantId) ? ctx.actorParticipantId : null;
-    const [row] = await tx
-      .insert(payments)
-      .values({
-        eventId: ctx.eventId,
-        fromParticipant: input.fromParticipantId,
-        toParticipant: input.toParticipantId,
-        amountCents: input.amountCents,
-        createdBy: createdBy && (await isLive(tx, ctx.eventId, createdBy)) ? createdBy : null,
-      })
-      .returning({ id: payments.id });
-    if (!row) throw new Error("payment insert returned no row");
-    const id = row.id;
-    const settled = await settleIfBalanced(tx, ctx.eventId);
-    return {
-      result: { id, settled },
-      log: [
-        { action: "create", entityType: "payment", entityId: id, diff: { ...input } },
-        ...(settled
-          ? [
-              {
-                action: "update" as const,
-                entityType: "event" as const,
-                entityId: ctx.eventId,
-                diff: { status: ["open", "settled"] },
-              },
-            ]
-          : []),
-      ],
-    };
+    return insertPayment(tx, ctx, input);
   });
+}
+
+/**
+ * "Registra un pagamento": money that changed hands outside the plan (an advance, a partial
+ * payment, a cash refund). Any amount between two live families of the event; balances and
+ * the plan account for it like any other payment.
+ */
+export async function recordManualPayment(
+  db: Database,
+  ctx: WriteContext,
+  raw: PaymentInput,
+): Promise<{ id: string; settled: boolean }> {
+  const input = paymentInputSchema.parse(raw);
+  return withEventWrite(db, ctx, async (tx) => {
+    const live = new Set((await listParticipants(tx, ctx.eventId)).map((p) => p.id));
+    if (!live.has(input.fromParticipantId) || !live.has(input.toParticipantId)) {
+      throw new DomainError("not_found", "family not found in this event");
+    }
+    return insertPayment(tx, ctx, input, live);
+  });
+}
+
+async function insertPayment(
+  tx: Transaction,
+  ctx: WriteContext,
+  input: z.output<typeof paymentInputSchema>,
+  /** Live family ids, when the caller already loaded them. */
+  live?: ReadonlySet<string>,
+): Promise<WriteOutcome<{ id: string; settled: boolean }>> {
+  await assertLifetimeCapacity(tx, "payments", ctx.eventId);
+  const createdBy =
+    ctx.actorParticipantId && isUuid(ctx.actorParticipantId) ? ctx.actorParticipantId : null;
+  const [row] = await tx
+    .insert(payments)
+    .values({
+      eventId: ctx.eventId,
+      fromParticipant: input.fromParticipantId,
+      toParticipant: input.toParticipantId,
+      amountCents: input.amountCents,
+      createdBy:
+        createdBy && (live ? live.has(createdBy) : await isLive(tx, ctx.eventId, createdBy))
+          ? createdBy
+          : null,
+    })
+    .returning({ id: payments.id });
+  if (!row) throw new Error("payment insert returned no row");
+  const id = row.id;
+  const settled = await settleIfBalanced(tx, ctx.eventId);
+  return {
+    result: { id, settled },
+    log: [
+      { action: "create", entityType: "payment", entityId: id, diff: { ...input } },
+      ...(settled
+        ? [
+            {
+              action: "update" as const,
+              entityType: "event" as const,
+              entityId: ctx.eventId,
+              diff: { status: ["open", "settled"] },
+            },
+          ]
+        : []),
+    ],
+  };
 }
 
 async function isLive(tx: Transaction, eventId: string, participantId: string) {

@@ -5,6 +5,8 @@ import { createEvent, joinAs } from "./helpers";
 test.use({ locale: "it-IT" });
 
 async function audit(page: Page, label: string) {
+  // Client-side navigations swap the title a moment after the URL changes.
+  await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -45,5 +47,10 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto(`${url}/${tab}`);
       await audit(page, tab);
     }
+
+    await page.goto(`${url}/balances`);
+    await page.getByRole("button", { name: "Registra un pagamento" }).click();
+    await expect(page.getByLabel("Chi ha pagato")).toBeFocused();
+    await audit(page, "manual-payment");
   });
 }

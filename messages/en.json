@@ -283,7 +283,18 @@
     "announceSettled": "All settled: every balance is zero.",
     "reopenHint": "Reopen to change expenses or payments.",
     "yourTurnToPay": "Your turn to pay",
-    "youReceive": "You get paid"
+    "youReceive": "You get paid",
+    "manualTitle": "Record a payment",
+    "manualHint": "Received or handed over money outside the plan, even just part of it? Record it so balances stay right as more expenses come in.",
+    "manualOpen": "Record a payment",
+    "manualFrom": "Who paid",
+    "manualTo": "To whom",
+    "manualAmount": "Amount",
+    "manualSubmit": "Record payment",
+    "manualCancel": "Cancel",
+    "manualSameFamily": "Pick two different families.",
+    "manualAmountInvalid": "Enter an amount above zero, e.g. 20.50.",
+    "manualAnnounce": "Payment of {amount} from {from} to {to} recorded."
   },
   "attachments": {
     "title": "Receipts",

@@ -12,8 +12,20 @@ export type ActionResult<T = undefined> =
       details?: Readonly<Record<string, unknown>>;
     };
 
-/** lock_not_available, query_canceled (statement timeout), idle_in_transaction timeout. */
-const BUSY_CODES = new Set(["55P03", "57014", "25P03"]);
+/**
+ * Retryable failures: Postgres lock_not_available, query_canceled (statement timeout) and
+ * idle_in_transaction timeout, plus postgres.js / socket codes for a dropped connection.
+ */
+const BUSY_CODES = new Set([
+  "55P03",
+  "57014",
+  "25P03",
+  "CONNECT_TIMEOUT",
+  "CONNECTION_CLOSED",
+  "CONNECTION_DESTROYED",
+  "CONNECTION_ENDED",
+  "ECONNRESET",
+]);
 const MAX_CAUSE_DEPTH = 5;
 
 /** Drizzle wraps driver errors; the Postgres SQLSTATE sits somewhere down the cause chain. */

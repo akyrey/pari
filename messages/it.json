@@ -283,7 +283,18 @@
     "announceSettled": "Conti chiusi: tutti i saldi sono a zero.",
     "reopenHint": "Riapri per modificare spese o pagamenti.",
     "yourTurnToPay": "Tocca a te",
-    "youReceive": "Devi ricevere"
+    "youReceive": "Devi ricevere",
+    "manualTitle": "Registra un pagamento",
+    "manualHint": "Hai ricevuto o dato soldi fuori dal piano, anche solo una parte? Registralo: i saldi restano giusti anche con le spese aggiunte dopo.",
+    "manualOpen": "Registra un pagamento",
+    "manualFrom": "Chi ha pagato",
+    "manualTo": "A chi",
+    "manualAmount": "Importo",
+    "manualSubmit": "Registra pagamento",
+    "manualCancel": "Annulla",
+    "manualSameFamily": "Scegli due famiglie diverse.",
+    "manualAmountInvalid": "Inserisci un importo maggiore di zero, es. 20,50.",
+    "manualAnnounce": "Pagamento di {amount} da {from} a {to} registrato."
   },
   "attachments": {
     "title": "Ricevute",

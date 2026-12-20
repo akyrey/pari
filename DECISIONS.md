@@ -280,3 +280,25 @@ environment forced one. Newest last. Each entry: context → decision → conseq
     a production build with it raised. The client address relies on Vercel's
     `x-forwarded-for`; a self-hosted deploy must put a proxy in front that overwrites it.
     Turnstile stays optional so a deploy without keys still works; set both keys for public use.
+
+## D18 — Production hangs and payments outside the plan (post-launch)
+
+- **Hangs (Vercel "Task timed out after 300 seconds"):**
+  - Cause: the postgres.js pool had no idle timeout. While an instance slept, Supabase's pooler
+    closed the idle sockets; the next request reused one and waited on TCP until the platform
+    limit.
+  - Fix: `idle_timeout` 5 s, `connect_timeout` 10 s and `max_lifetime` 10 min; and
+    `attachDatabasePool` from `@vercel/functions`, so idle connections are closed before an
+    instance is suspended.
+  - Defence in depth: write transactions set statement (10 s), lock (5 s) and
+    idle-in-transaction (20 s) timeouts with `set_config(..., true)`, which works through the
+    transaction pooler. Storage calls time out after 15 s. `maxDuration` is 30 s for pages
+    and actions, 15 s for the revision poll and 120 s for the cron.
+  - Database timeouts and dropped connections reach the user as "busy, try again", not as a
+    generic error.
+- **"Registra un pagamento":**
+  - Any family can record money handed over outside the suggested plan: an advance, a
+    partial payment, a refund. It can be any amount between two families of the event.
+  - It is stored like a ticked "Pagato", so balances, the plan, the activity log and undo
+    (untick in "Pagamenti registrati") all apply. Expenses added later are computed on top.
+  - The form defaults to "another family paid me", the common case.
