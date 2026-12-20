@@ -12,6 +12,21 @@ export type ActionResult<T = undefined> =
       details?: Readonly<Record<string, unknown>>;
     };
 
+/** lock_not_available, query_canceled (statement timeout), idle_in_transaction timeout. */
+const BUSY_CODES = new Set(["55P03", "57014", "25P03"]);
+const MAX_CAUSE_DEPTH = 5;
+
+/** Drizzle wraps driver errors; the Postgres SQLSTATE sits somewhere down the cause chain. */
+function isDatabaseBusy(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < MAX_CAUSE_DEPTH && current instanceof Error; depth++) {
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === "string" && BUSY_CODES.has(code)) return true;
+    current = current.cause;
+  }
+  return false;
+}
+
 /** Runs a server action body and converts expected failures into serializable results. */
 export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
@@ -28,6 +43,6 @@ export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T
       return { ok: false, error: error.code, ...(hasDetails ? { details: error.details } : {}) };
     }
     logError("server action failed", error);
-    return { ok: false, error: "unexpected" };
+    return { ok: false, error: isDatabaseBusy(error) ? "busy" : "unexpected" };
   }
 }

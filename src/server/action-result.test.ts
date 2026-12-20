@@ -33,6 +33,18 @@ describe("runAction", () => {
     });
   });
 
+  it("reports database timeouts and lock waits as busy so the user can retry", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    for (const code of ["55P03", "57014", "25P03"]) {
+      const cause = Object.assign(new Error("canceling statement"), { code });
+      const result = await runAction(async () => {
+        throw new Error("Failed query", { cause });
+      });
+      expect(result).toEqual({ ok: false, error: "busy" });
+    }
+    spy.mockRestore();
+  });
+
   it("hides unexpected errors behind a generic code and logs them", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(

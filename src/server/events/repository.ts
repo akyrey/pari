@@ -14,6 +14,7 @@ import {
 import { DomainError } from "../errors";
 import { generateToken, hashToken, isTokenFormat } from "../tokens";
 import {
+  boundTransaction,
   diffFields,
   withEventWrite,
   type Executor,
@@ -100,6 +101,7 @@ export async function createEvent(
 ): Promise<{ token: string; eventId: string; participantId: string }> {
   const token = generateToken();
   return db.transaction(async (tx) => {
+    await boundTransaction(tx);
     const [event] = await tx
       .insert(events)
       .values({ tokenHash: hashToken(token), name: input.name, date: input.date, revision: 1 })

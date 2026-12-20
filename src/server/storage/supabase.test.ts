@@ -102,6 +102,12 @@ describe("supabase storage driver", () => {
     await expect(storage.remove([PATH])).rejects.toThrow(/500/);
   });
 
+  it("aborts storage requests that take too long", async () => {
+    const { storage, call } = setup([json({}, 200)]);
+    await storage.remove([PATH]);
+    expect(call(0).init.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("does nothing for empty batches", async () => {
     const { storage } = setup([]);
     await storage.remove([]);

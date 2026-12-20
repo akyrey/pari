@@ -33,6 +33,26 @@ export interface WriteOptions {
 }
 
 /**
+ * Upper bounds inside write transactions (SET LOCAL, so they work through the transaction
+ * pooler and end with the transaction). A slow query or a lock held by a stuck request fails
+ * with a clear error instead of hanging the function until the platform timeout.
+ */
+export const TRANSACTION_TIMEOUTS = {
+  statement: "10s",
+  lock: "5s",
+  idleInTransaction: "20s",
+} as const;
+
+/** One round trip: set_config(..., true) is the function form of SET LOCAL. */
+export async function boundTransaction(tx: Transaction): Promise<void> {
+  await tx.execute(
+    sql`select set_config('statement_timeout', ${TRANSACTION_TIMEOUTS.statement}, true),
+      set_config('lock_timeout', ${TRANSACTION_TIMEOUTS.lock}, true),
+      set_config('idle_in_transaction_session_timeout', ${TRANSACTION_TIMEOUTS.idleInTransaction}, true)`,
+  );
+}
+
+/**
  * Runs a write in a transaction that locks the event row, checks it is open, then bumps
  * `events.revision` and appends the returned activity entries. A write that returns no
  * entries changed nothing, so the revision stays put.
@@ -44,6 +64,7 @@ export async function withEventWrite<T>(
   options: WriteOptions = {},
 ): Promise<T> {
   return db.transaction(async (tx) => {
+    await boundTransaction(tx);
     const [event] = await tx
       .select({ status: events.status })
       .from(events)

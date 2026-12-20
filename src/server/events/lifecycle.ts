@@ -5,7 +5,7 @@ import { attachments, events, expenses, payments } from "@/db/schema";
 import { DomainError } from "../errors";
 import { settleIfBalanced } from "../settlement/repository";
 import type { StorageDriver } from "../storage/types";
-import { withEventWrite, type Transaction, type WriteContext } from "./write";
+import { boundTransaction, withEventWrite, type Transaction, type WriteContext } from "./write";
 
 type Status = (typeof events.$inferSelect)["status"];
 
@@ -97,6 +97,7 @@ export async function deleteEventPermanently(
   await storage.remove(paths);
   // Rows that reference families go first; the event's cascade then removes the rest.
   await db.transaction(async (tx) => {
+    await boundTransaction(tx);
     await tx.delete(payments).where(eq(payments.eventId, ctx.eventId));
     await tx.delete(expenses).where(eq(expenses.eventId, ctx.eventId));
     await tx.delete(events).where(eq(events.id, ctx.eventId));

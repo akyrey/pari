@@ -1,4 +1,5 @@
 import "server-only";
+import { attachDatabasePool } from "@vercel/functions";
 import { createDatabase, type Database, type DatabaseHandle } from "@/db/client";
 import { env } from "@/lib/env";
 
@@ -7,7 +8,12 @@ const globalForDb = globalThis as typeof globalThis & { __pariDb?: Promise<Datab
 async function connect(): Promise<DatabaseHandle> {
   const config = env();
   if (config.DATABASE_DRIVER === "postgres") {
-    return createDatabase({ driver: "postgres", url: config.DATABASE_URL });
+    // On Vercel this keeps the instance alive until idle connections are closed cleanly.
+    return createDatabase({
+      driver: "postgres",
+      url: config.DATABASE_URL,
+      onPool: attachDatabasePool,
+    });
   }
   // Embedded PGlite: migrate on first use so `pnpm dev` needs no setup.
   const handle = await createDatabase({ driver: "pglite", dataDir: config.PGLITE_DATA_DIR });

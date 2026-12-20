@@ -4,6 +4,8 @@ import { lookupEvent } from "@/server/request-guard";
 import { DomainError } from "@/server/errors";
 import { logError } from "@/server/log";
 
+export const maxDuration = 15;
+
 export const dynamic = "force-dynamic";
 
 const NO_STORE = {

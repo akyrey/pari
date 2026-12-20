@@ -152,7 +152,8 @@
     "storage_full": "The event's receipt storage is full (100 MB)",
     "rate_limited": "Too many requests in a short time. Wait a minute and try again.",
     "verification_failed": "Anti-spam check failed. Please try again.",
-    "captcha_unavailable": "The anti-spam check could not load. Check your connection or ad blocker, then reload the page."
+    "captcha_unavailable": "The anti-spam check could not load. Check your connection or ad blocker, then reload the page.",
+    "busy": "The server is busy right now. Please try again in a few seconds."
   },
   "expenses": {
     "new": "New expense",

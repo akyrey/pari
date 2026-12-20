@@ -4,6 +4,8 @@ import { sniffMime } from "@/server/attachments/magic";
 import { logError } from "@/server/log";
 import { getLocalStorage } from "@/server/storage";
 
+export const maxDuration = 30;
+
 export const dynamic = "force-dynamic";
 
 const MAX_SERVED_BYTES = Math.max(...Object.values(MAX_ATTACHMENT_BYTES));

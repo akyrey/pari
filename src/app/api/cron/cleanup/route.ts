@@ -8,6 +8,9 @@ import { pruneRateLimits } from "@/server/rate-limit";
 import { pruneActivity } from "@/server/events/activity-prune";
 import { getStorage } from "@/server/storage";
 
+/** Purging files talks to storage in batches; allow more than a page request. */
+export const maxDuration = 120;
+
 export const dynamic = "force-dynamic";
 
 function authorized(request: Request): boolean {

@@ -33,6 +33,9 @@ async function readCapped(response: Response, maxBytes: number) {
   }
 }
 
+/** A hung storage call must not hold a request (or an event lock) until the platform timeout. */
+const STORAGE_TIMEOUT_MS = 15_000;
+
 /** Supabase Storage over its REST API (private bucket, service-role key, server side only). */
 export function createSupabaseStorage(options: SupabaseOptions): StorageDriver {
   const doFetch = options.fetch ?? fetch;
@@ -44,7 +47,12 @@ export function createSupabaseStorage(options: SupabaseOptions): StorageDriver {
     headers.set("Authorization", `Bearer ${options.serviceKey}`);
     headers.set("apikey", options.serviceKey);
     if (init.body) headers.set("Content-Type", "application/json");
-    return doFetch(`${api}${path}`, { ...init, headers, cache: "no-store" });
+    return doFetch(`${api}${path}`, {
+      ...init,
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(STORAGE_TIMEOUT_MS),
+    });
   };
   const ensureOk = async (response: Response, what: string) => {
     if (!response.ok) throw new Error(`Supabase storage ${what} failed: ${response.status}`);

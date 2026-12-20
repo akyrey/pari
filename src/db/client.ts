@@ -8,7 +8,31 @@ export type Database = PgDatabase<PgQueryResultHKT, Schema>;
 
 export type DatabaseConfig =
   | { readonly driver: "pglite"; readonly dataDir: string }
-  | { readonly driver: "postgres"; readonly url?: string };
+  | {
+      readonly driver: "postgres";
+      readonly url?: string;
+      /** Receives the postgres.js client right after creation (Vercel's pool lifecycle hook). */
+      readonly onPool?: (
+        client: Parameters<typeof import("@vercel/functions").attachDatabasePool>[0],
+      ) => void;
+    };
+
+const SECONDS = 1;
+const MINUTES = 60 * SECONDS;
+
+/**
+ * postgres.js settings for Supabase on serverless. Without an idle timeout, connections that
+ * the pooler closed while an instance slept were reused and hung until the platform's
+ * 300-second limit. Values are in seconds, as postgres.js expects.
+ */
+export const POSTGRES_OPTIONS = {
+  // The transaction pooler (port 6543) does not support prepared statements.
+  prepare: false,
+  max: 5,
+  idle_timeout: 5 * SECONDS,
+  connect_timeout: 10 * SECONDS,
+  max_lifetime: 10 * MINUTES,
+} as const;
 
 export interface DatabaseHandle {
   readonly driver: DatabaseConfig["driver"];
@@ -47,8 +71,8 @@ export async function createDatabase(config: DatabaseConfig): Promise<DatabaseHa
     import("postgres"),
     import("drizzle-orm/postgres-js"),
   ]);
-  // prepare: false keeps us compatible with Supabase's transaction pooler.
-  const client = postgres(config.url, { prepare: false, max: 5 });
+  const client = postgres(config.url, POSTGRES_OPTIONS);
+  config.onPool?.(client);
   const db = drizzle({ client, schema, casing: "snake_case" });
   const migrate = async (migrationsFolder = DEFAULT_MIGRATIONS) => {
     const { migrate: run } = await import("drizzle-orm/postgres-js/migrator");

@@ -4,6 +4,9 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ServiceWorkerRegistration } from "@/components/ui/service-worker";
 import "./globals.css";
 
+/** Pages and their server actions fail fast instead of running to the platform limit. */
+export const maxDuration = 30;
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("app");
   return {
