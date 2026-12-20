@@ -45,18 +45,27 @@ interface TurnstileProps {
   readonly onToken: (token: string | null) => void;
   /** Increment to get a new token (tokens are single-use). */
   readonly resetKey: number;
+  /** The script could not load or the widget failed for good (offline, ad blocker). */
+  readonly onError: () => void;
 }
 
 /** Cloudflare Turnstile, shown only if Cloudflare decides the visitor must interact. */
-export function Turnstile({ onToken, resetKey }: TurnstileProps) {
+export function Turnstile({ onToken, resetKey, onError }: TurnstileProps) {
   const locale = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetRef = useRef<{ api: TurnstileApi; id: string } | null>(null);
   const onTokenRef = useRef(onToken);
+  const onErrorRef = useRef(onError);
 
   useEffect(() => {
     onTokenRef.current = onToken;
-  }, [onToken]);
+    onErrorRef.current = onError;
+  }, [onToken, onError]);
+
+  const fail = () => {
+    onTokenRef.current(null);
+    onErrorRef.current();
+  };
 
   useEffect(() => {
     if (!TURNSTILE_SITE_KEY) return;
@@ -70,11 +79,11 @@ export function Turnstile({ onToken, resetKey }: TurnstileProps) {
           appearance: "interaction-only",
           callback: (token: string) => onTokenRef.current(token),
           "expired-callback": () => onTokenRef.current(null),
-          "error-callback": () => onTokenRef.current(null),
+          "error-callback": fail,
         });
         widgetRef.current = { api, id };
       })
-      .catch(() => onTokenRef.current(null));
+      .catch(fail);
     return () => {
       cancelled = true;
       if (widgetRef.current) widgetRef.current.api.remove(widgetRef.current.id);

@@ -36,6 +36,19 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...base, STORAGE_DRIVER: "supabase" })).toThrow(/SUPABASE_URL/);
   });
 
+  it("requires both Turnstile keys or neither, so the widget and the check agree", () => {
+    expect(() => parseEnv({ ...base, TURNSTILE_SECRET_KEY: "secret" })).toThrow(
+      /NEXT_PUBLIC_TURNSTILE_SITE_KEY/,
+    );
+    expect(() => parseEnv({ ...base, NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site" })).toThrow(
+      /TURNSTILE_SECRET_KEY/,
+    );
+    expect(
+      parseEnv({ ...base, TURNSTILE_SECRET_KEY: "s", NEXT_PUBLIC_TURNSTILE_SITE_KEY: "k" })
+        .TURNSTILE_SECRET_KEY,
+    ).toBe("s");
+  });
+
   it("rejects production without the secrets it needs", () => {
     expect(() => parseEnv({ NODE_ENV: "production" })).toThrow(/SIGNING_SECRET/);
   });

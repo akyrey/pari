@@ -153,7 +153,11 @@ function CreateEventFormInner() {
           {formError}
         </p>
       )}
-      <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />
+      <Turnstile
+        onToken={setCaptchaToken}
+        resetKey={captchaReset}
+        onError={() => setFormError(errorMessage("captcha_unavailable"))}
+      />
       <Button type="submit" block disabled={pending || awaitingCaptcha}>
         {pending ? t("creating") : t("create")}
       </Button>

@@ -29,8 +29,12 @@ export function LanguageSwitch({ onBrand = false }: LanguageSwitchProps) {
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
-              await setLocaleAction(locale);
-              router.refresh();
+              // A failed switch keeps the current language instead of reaching the error page.
+              const saved = await setLocaleAction(locale).then(
+                () => true,
+                () => false,
+              );
+              if (saved) router.refresh();
             })
           }
           className={cx(

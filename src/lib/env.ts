@@ -38,6 +38,11 @@ const envSchema = z
       require("SUPABASE_URL", "when STORAGE_DRIVER=supabase");
       require("SUPABASE_SERVICE_ROLE_KEY", "when STORAGE_DRIVER=supabase");
     }
+    // Half a configuration shows a widget the server ignores, or checks tokens nobody can get.
+    if (env.TURNSTILE_SECRET_KEY && !env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
+      require("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "with TURNSTILE_SECRET_KEY");
+    if (env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !env.TURNSTILE_SECRET_KEY)
+      require("TURNSTILE_SECRET_KEY", "with NEXT_PUBLIC_TURNSTILE_SITE_KEY");
     if (env.NODE_ENV === "production") {
       require("SIGNING_SECRET", "in production");
       require("CRON_SECRET", "in production");

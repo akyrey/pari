@@ -266,3 +266,17 @@ environment forced one. Newest last. Each entry: context → decision → conseq
   - A saved profile fills the create form immediately, across tabs too.
   - Head counts accept a decimal comma: text input with a decimal keyboard, filtered as you
     type, because `type="number"` rejects "," in many locales.
+- **Accessibility:** an axe E2E audit (WCAG 2.2 AA) covers every page in light and dark. The
+  "owed" green is darker so it stays readable on its tinted balance bar.
+- **Performance:** event pages reuse the row from the token lookup, and the lookup's rate-limit
+  check runs alongside it; that is two fewer database round trips per page view and poll.
+  Expense hydration groups rows in linear time. Bundles are well under budget, so nothing
+  else was split.
+- **Final review follow-ups:**
+  - Fixed: error pages use `retry()` so "Try again" re-fetches; a Turnstile load failure
+    explains itself instead of leaving the button disabled; a failed language switch keeps the
+    page; footers sit outside `<main>`; the Turnstile keys must be set together.
+  - Accepted: `RATE_LIMIT_SCALE` is not forced to 1 in production, because the E2E suite runs
+    a production build with it raised. The client address relies on Vercel's
+    `x-forwarded-for`; a self-hosted deploy must put a proxy in front that overwrites it.
+    Turnstile stays optional so a deploy without keys still works; set both keys for public use.

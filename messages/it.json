@@ -151,7 +151,8 @@
     "too_many_attachments": "Al massimo 5 allegati per spesa",
     "storage_full": "Spazio per le ricevute dell'evento esaurito (100 MB)",
     "rate_limited": "Troppe richieste in poco tempo. Aspetta un minuto e riprova.",
-    "verification_failed": "Verifica anti-spam non riuscita. Riprova."
+    "verification_failed": "Verifica anti-spam non riuscita. Riprova.",
+    "captcha_unavailable": "Impossibile caricare la verifica anti-spam. Controlla la connessione o il blocco degli annunci, poi ricarica la pagina."
   },
   "expenses": {
     "new": "Nuova spesa",

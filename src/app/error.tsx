@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 /** Friendly fallback for failures while rendering a page (database down, rate limited, …). */
 export default function ErrorPage({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   const t = useTranslations("errorPage");
 
@@ -25,7 +25,7 @@ export default function ErrorPage({
       <h1 className="text-2xl font-bold">{t("title")}</h1>
       <p className="text-ink-muted">{t("body")}</p>
       <div className="flex flex-wrap gap-3">
-        <Button onClick={reset}>{t("retry")}</Button>
+        <Button onClick={() => retry()}>{t("retry")}</Button>
         <Link
           href="/"
           className="flex min-h-12 items-center font-semibold text-brand-700 underline"
